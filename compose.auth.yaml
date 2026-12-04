@@ -1,0 +1,50 @@
+services:
+
+  auth-service:
+
+    build:
+      context: ./backend/auth-service
+      dockerfile: Dockerfile
+
+    image: course-registration/auth-service:0.0.1
+
+    container_name: auth-service
+
+    ports:
+      - "127.0.0.1:8081:8081"
+
+    environment:
+      DB_URL: jdbc:postgresql://host.docker.internal:5432/auth_db
+
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
+
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+
+      EUREKA_URL: http://discovery-server:8761/eureka/
+
+      EUREKA_INSTANCE_HOSTNAME: auth-service
+
+      ADMIN_BOOTSTRAP_ENABLED: "false"
+
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - http://localhost:8081/actuator/health
+
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+    networks:
+      - course-registration-network
+
+    restart: unless-stopped

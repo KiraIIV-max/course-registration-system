@@ -1,10 +1,10 @@
 # System Architecture — University Course Registration System
 
-**Version:** Draft 1.3
+**Version:** Draft 1.4
 
-**Date:** November 26, 2026
+**Date:** December 4, 2026
 
-**Status:** Infrastructure verified locally and in Docker Compose with health checks and clean builds — business architecture pending final approval.
+**Status:** Infrastructure and Auth Service verified locally and in Docker Compose; remaining business services, frontend and final team approval pending.
 
 ## 1. Architecture Overview
 
@@ -16,7 +16,7 @@ The architecture separates business responsibilities into independent services t
 
 The Eureka Discovery Server and API Gateway have been implemented and verified locally.
 
-Containerized deployment of Eureka and API Gateway has been verified with image version 0.0.3, clean builds, and Compose health checks. Business microservices, security implementation, database integration, and complete application deployment remain pending.
+Containerized Eureka and API Gateway (0.0.3) and Auth Service (0.0.1) have been verified. Auth connects to PostgreSQL 18.7 on the Windows host and registers with Eureka. All three containers reported healthy on December 4, 2026. The protected Auth route through Gateway returned the expected HTTP 401 without a token. The 28 selected Auth automated tests passed. Remaining services, complete frontend integration and final system deployment remain pending.
 
 ## 2. Logical Architecture
 
@@ -83,7 +83,7 @@ Additional project directories:
 - compose.yaml (repository root)
 - docs/
 
-Each backend service is maintained as an independent Spring Boot Maven project. Discovery Server and API Gateway now contain a Dockerfile and .dockerignore.
+Each backend service is maintained as an independent Spring Boot Maven project. Discovery Server, API Gateway and Auth Service contain a Dockerfile and .dockerignore. The root compose.auth.yaml overlay adds the Auth Service to compose.yaml.
 
 ## 5. Service Names and Ports
 
@@ -98,7 +98,7 @@ Each backend service is maintained as an independent Spring Boot Maven project. 
 | PostgreSQL | postgresql | 5432 |
 | React Frontend | frontend | 5173 |
 
-Discovery Server and Gateway ports have been verified locally and through Docker Compose.
+Discovery Server, Gateway and Auth Service ports have been verified locally and through Docker Compose. PostgreSQL runs on the Windows host on port 5432.
 
 Remaining ports represent the proposed development assignments.
 
@@ -131,10 +131,9 @@ The following routes are configured in the API Gateway:
 The lb:// scheme enables service-name-based routing through Spring Cloud LoadBalancer.
 
 The configured routes preserve incoming request paths.
-
 Business service endpoints must match the agreed route prefixes.
 
-Successful request forwarding remains pending verification.
+The students route has been verified against the Dockerized Auth Service: GET /api/students/me returned HTTP 401 with the Auth Service error response when no JWT was supplied. The initial HTTP 503 resolved on retry; registry/cache propagation delay is suspected, not proven. Successful authenticated operations through the Docker Gateway and all remaining business routes require final verification.
 
 ### 6.3 Service Discovery
 
@@ -155,14 +154,13 @@ Eureka Registry:
 
 http://localhost:8761/eureka/
 
-The API Gateway has successfully registered with Eureka.
+The API Gateway and Auth Service have successfully registered with Eureka. Auth registration returned HTTP 204; registry lookup returned HTTP 200 with AUTH-SERVICE UP, hostname auth-service and port 8081.
 
 All business microservices must register using their assigned application names.
 
 ### 6.4 Inter-Service Communication
 
 REST over HTTP is the planned communication mechanism.
-
 Spring Cloud OpenFeign will support selected synchronous service calls.
 
 Proposed service dependencies:
@@ -205,11 +203,11 @@ Actual load distribution has not yet been verified.
 
 Each business microservice owns its entities and persistence schema.
 
-The physical database provisioning strategy remains subject to team approval.
+Auth uses a dedicated PostgreSQL database, auth_db, owned by auth_user, and a separate auth_test_db for integration testing. The remaining services’ physical provisioning strategy remains subject to team approval.
 
-| Service | Proposed Owned Data |
+| Service | Owned or Planned Data |
 |---|---|
-| Auth Service | Users, students, roles, and credential metadata |
+| Auth Service | Implemented: auth_db, users and student_profiles |
 | Course Service | Courses, course capacity, and catalog information |
 | Enrollment Service | Enrollment records and enrollment status |
 | Grade Service | Grade records associated with valid enrollments |
@@ -227,11 +225,11 @@ The physical database provisioning strategy remains subject to team approval.
 - Do not assume foreign keys across independent databases.
 - Keep database credentials outside source control.
 
-Database names, schemas, and migration strategies must be finalized before implementation.
+Auth database mappings and constraints are documented in [AUTH_DATABASE.md](../database/AUTH_DATABASE.md). The users table has an identity primary key, unique email, password_hash, role and creation timestamp. student_profiles has an identity primary key, unique student_number, unique foreign key user_id, full_name, department and positive academic_level. Registration creates the user and profile in one transaction. Admin initialization creates a user without a student profile. Development uses Hibernate update; integration testing uses create-drop exclusively in auth_test_db. Production migrations and remaining service database names and schemas are pending. Cross-service references must distinguish user IDs from student profile IDs.
 
 ## 8. Critical Business Flows
 
-The following flows represent proposed business behavior.
+The Auth registration and login flows are implemented and tested at service level. The enrollment, withdrawal and grade flows below remain proposed until implemented and verified.
 
 ### 8.1 Student Registration and Authentication
 
@@ -239,9 +237,10 @@ The following flows represent proposed business behavior.
 2. The frontend sends the request to the API Gateway.
 3. The Gateway routes the request to Auth Service.
 4. Auth Service validates the submitted information.
-5. Auth Service hashes the password and creates the user record.
-6. The service returns an appropriate registration response.
-7. During login, Auth Service verifies credentials and issues a JWT after successful authentication.
+5. Auth Service checks email and student-number uniqueness, hashes the password with BCrypt and persists the STUDENT user and profile in one transaction.
+6. Registration returns HTTP 201 with a JWT and user DTO.
+7. Login verifies credentials and returns HTTP 200 with a JWT and user DTO. Invalid credentials return HTTP 401.
+8. Protected requests validate the JWT and enforce role restrictions. Students retrieve their own profile and may update their name but not their department or academic level; administrators manage student profiles.
 
 ### 8.2 Course Enrollment
 
@@ -286,7 +285,7 @@ Grade-entry permissions and grading rules must match the approved SRS.
 
 ## 9. Security Architecture
 
-The proposed security architecture uses Spring Security and JWT.
+Auth Service implements Spring Security and JWT. Security integration in other services and shared policies remain pending.
 
 ### Authentication
 
@@ -300,7 +299,7 @@ Auth Service is responsible for:
 
 ### Authorization
 
-The proposed roles are:
+The implemented Auth roles are:
 
 - STUDENT.
 - ADMIN.
@@ -323,10 +322,9 @@ Business services must enforce their applicable authorization rules.
 - Configure an appropriate CORS policy.
 - Secure internal service communication.
 
-The final JWT signing configuration, token lifetime, claims, and internal authentication strategy require team approval.
+Current Auth implementation uses BCrypt strength 12, HS256 JWT signing, a Base64 secret decoding to at least 32 bytes, issuer auth-service, lifetime 3600 seconds, subject containing user ID and email and role claims. Auth validates signatures, expiry and issuer and maps the role claim to ROLE_ authorities. Public registration and login are permitted; student and administrator operations enforce their respective roles. The Gateway routes requests; it is not established as the sole JWT validation boundary. Shared token validation, audience policy, signing-key distribution or asymmetric signing, internal authentication and CORS require team review. No real secret belongs in source control. See [AUTH_API.md](../api/AUTH_API.md).
 
 See [API and Security Standards](../API_STANDARDS.md).
-
 ## 10. Backend Layered Architecture
 
 Business microservices should follow the following layered structure:
@@ -401,7 +399,9 @@ The constraints must cover applicable:
 - Preconditions.
 - Postconditions.
 
-Potential constraint areas include:
+Auth business rules already implemented include unique email, unique student number, positive academic level, STUDENT-only public registration, and preservation of department and academic level for student self-updates. Business-rule traceability is recorded in [OCL_CONSTRAINTS.md](../OCL_CONSTRAINTS.md); formal OCL expressions and UML consistency remain pending team review.
+
+Potential additional constraint areas include:
 
 - Positive course capacity.
 - Maximum enrollment capacity.
@@ -411,7 +411,6 @@ Potential constraint areas include:
 - Successful enrollment state.
 
 Approved constraints must match the UML Class Diagram.
-
 Their implementation must be enforced through appropriate mechanisms:
 
 - Request validation.
@@ -425,18 +424,21 @@ The final report must identify where each approved constraint is enforced.
 
 ### 13.1 Current Deployment
 
-The root `compose.yaml` manages the initial infrastructure. Both services have been built without the build cache and tested together; both containers reported healthy.
+The root `compose.yaml` manages the base infrastructure. The `compose.auth.yaml` overlay adds Auth Service. Both infrastructure images were previously built without cache; Auth image was subsequently built successfully. All three containers reported healthy together on December 4, 2026.
 
 | Service | Image | Published port | Status |
 |---|---|---:|---|
 | discovery-server | course-registration/discovery-server:0.0.3 | 8761 | Verified |
 | api-gateway | course-registration/api-gateway:0.0.3 | 8090 | Verified |
+| auth-service | course-registration/auth-service:0.0.1 | 127.0.0.1:8081 | Verified |
 
-The Compose project is `course-registration-system`. Both services use the shared bridge network `course-registration-network` (generated name: `course-registration-system_course-registration-network`).
+PostgreSQL 18.7 currently runs outside Docker on the Windows host (port 5432). Auth uses jdbc:postgresql://host.docker.internal:5432/auth_db and environment-based credentials. This is a development topology, not the final portable deployment.
+
+The Compose project is `course-registration-system`. All three services use the shared bridge network `course-registration-network` (generated name: `course-registration-system_course-registration-network`).
 
 ### 13.2 Build Architecture
 
-Both Dockerfiles use a multi-stage build: a Java 25 JDK builder packages the source using Maven Wrapper 3.3.4 and Maven 3.10.1; a Java 25 JRE runtime receives the packaged JAR. The runtime uses Temurin 25.0.5.1+2. Local build output is excluded by `.dockerignore`. Tests are skipped during Docker packaging and must be run separately. Both runtime stages install curl using apt-get with --no-install-recommends and remove package lists afterward. The curl package version is not pinned; pinned base images do not guarantee identical package versions on future builds.
+All three Dockerfiles use a multi-stage build: a Java 25 JDK builder packages the source using Maven Wrapper 3.3.4 and Maven 3.10.1; a Java 25 JRE runtime receives the packaged JAR. The runtime uses Temurin 25.0.5.1+2. Local build output is excluded by `.dockerignore`. Tests are skipped during Docker packaging and must be run separately. The runtime stages install curl using apt-get with --no-install-recommends and remove package lists afterward. The curl package version is not pinned; pinned base images do not guarantee identical package versions on future builds.
 
 Pinned base images:
 
@@ -447,12 +449,13 @@ Pinned base images:
 
 The Gateway uses `http://discovery-server:8761/eureka/` inside Docker. Host-based development uses `http://localhost:8761/eureka/`. Container IP addresses must not be hardcoded.
 
-Compose starts Eureka first and waits for its health check to pass before starting the Gateway, using `depends_on` with `condition: service_healthy`. Both containers use curl against their own Actuator health endpoints.
+Compose starts Eureka first and waits for its health check to pass before starting the Gateway, using `depends_on` with `condition: service_healthy`. Auth also depends on healthy Eureka and uses the same internal Eureka URL. Auth registers with hostname auth-service, uses a non-root runtime user and publishes its development port on localhost only. All three containers use curl against their own Actuator health endpoints.
 
 | Health check setting | Value |
 |---|---|
 | Discovery Server endpoint | http://localhost:8761/actuator/health |
 | API Gateway endpoint | http://localhost:8090/actuator/health |
+| Auth Service endpoint | http://localhost:8081/actuator/health |
 | Command | `curl -fsS` against the endpoint |
 | Interval | 10 seconds |
 | Timeout | 5 seconds |
@@ -466,12 +469,12 @@ These checks verify HTTP health responses, not successful business-service routi
 | Container | Responsibility | Status |
 |---|---|---|
 | discovery-server | Eureka service registry | Verified |
-| api-gateway | API routing and load balancing | Initial infrastructure verified |
-| auth-service | Authentication and student management | Pending integration |
+| api-gateway | API routing and load balancing | Auth forwarding verified; multi-instance load distribution pending |
+| auth-service | Authentication and student management | Core deployment verified; final Docker Postman run pending |
 | course-service | Course management | Pending integration |
 | enrollment-service | Enrollment management | Pending integration |
 | grade-service | Grade management | Pending integration |
-| PostgreSQL container or containers | Database persistence | Pending design and integration |
+| PostgreSQL container or containers | Database persistence | Host PostgreSQL verified for Auth; container provisioning pending |
 | frontend | React application, if included in deployment | Pending integration |
 
 ### 13.5 Deployment Requirements
@@ -565,7 +568,23 @@ Verified locally:
 - Gateway health endpoint.
 - Initial unavailable-service routing behavior.
 
-Successful routing to business services and actual load distribution remain pending.
+Auth protected-route forwarding is verified. Routing to remaining services and actual multi-instance load distribution remain pending.
+
+### 15.3 Auth Service
+
+**Directory:** backend/auth-service
+
+**Main Class:** com.courseregistration.auth.AuthServiceApplication
+
+**Application Name:** auth-service
+
+**Port:** 8081
+
+**Implementation Commit:** Pending publication and contributor review.
+
+Implemented: REST controllers, request and response DTOs, mappers, service and repository layers, JPA entities, validation, exception handling, BCrypt, JWT, role-based authorization, admin bootstrap, Swagger, Actuator and Eureka client.
+
+Verified: 33 production source files compiled, 16 unit tests and 12 integration tests passed, Docker image built, host PostgreSQL connectivity established, Eureka registered and health endpoint returned HTTP 200 UP. See the [service README](../../backend/auth-service/README.md).
 
 ## 16. Architecture Verification
 
@@ -601,7 +620,7 @@ http://localhost:8761
     curl -i http://localhost:8090/api/enrollments
     curl -i http://localhost:8090/api/grades
 
-HTTP 503 is expected while destination business services are unavailable.
+These historical checks apply when destination business services are unavailable. HTTP 503 is expected in that condition. With Auth running, its protected endpoint without a token should return HTTP 401 instead.
 
 This does not confirm successful forwarding or load balancing.
 
@@ -637,7 +656,39 @@ curl -i http://localhost:8090/api/courses
 | Gateway registration | HTTP 204 |
 | Course route without destination service | HTTP 503, expected |
 
-A clean build on another team member's machine remains to be verified. Successful business-service forwarding and actual load distribution are not established by these tests.
+A clean build on another team member's machine remains to be verified. The historical infrastructure tests above did not establish business-service forwarding or actual load distribution.
+
+### Auth Deployment Verification (December 4, 2026)
+
+With host PostgreSQL running, Auth database provisioned, local port 8081 free and DB_USERNAME, DB_PASSWORD and JWT_SECRET set in the CMD session:
+
+```cmd
+docker compose -f compose.yaml -f compose.auth.yaml config --quiet
+docker compose -f compose.yaml -f compose.auth.yaml up -d --no-build
+docker compose -f compose.yaml -f compose.auth.yaml ps
+curl.exe -i http://localhost:8081/actuator/health
+curl.exe -i http://localhost:8761/eureka/apps/AUTH-SERVICE
+curl.exe -i http://localhost:8090/api/students/me
+```
+
+The --no-build command assumes the tagged images already exist locally. Build first on a new machine.
+
+| Check | Verified result |
+|---|---|
+| Auth image | course-registration/auth-service:0.0.1 built |
+| PostgreSQL | auth_db connected from Docker |
+| Eureka registration | HTTP 204 |
+| Eureka lookup | HTTP 200, AUTH-SERVICE UP |
+| Auth health | HTTP 200, UP |
+| Gateway protected route | Initial 503, subsequent expected 401 |
+| Container health | All three healthy |
+| AuthServiceTest | 8 passed |
+| StudentServiceTest | 8 passed |
+| AuthIntegrationTest | 12 passed against auth_test_db |
+| Selected automated test total | 28 passed, zero failures, errors or skips |
+| Final Docker Postman run | Pending evidence |
+
+Automated tests ran separately on the host. Docker packaging skipped test execution. Multi-instance load balancing, cross-service Feign calls and full-system tests remain pending.
 
 ## 17. Architecture Decisions Requiring Approval
 
@@ -659,11 +710,11 @@ These responsibilities are coordination proposals and must be reviewed by the te
 
 ## 18. Next Infrastructure Milestone
 
-Initial containerization was published in commit `925337c` on development. The subsequent 0.0.3 health-check and clean-build milestone has passed local infrastructure tests; documentation and Git publication of these latest changes are in progress.
+Initial containerization was published in commit `925337c` on development. The subsequent health-check and clean-build milestone is recorded as commit `18dd7ee` in the progress tracker. Auth Docker integration and selected tests are verified; its commit and publication remain pending.
 
 Remaining work:
 
-1. Publish the verified health-check and clean-build milestone on development.
+1. Complete final Auth Docker Postman verification, documentation and secret review, then publish the Auth milestone on development.
 2. Review and approve shared API, security, and version conventions.
 3. Prepare and review the team-created Architecture Diagram.
 4. Integrate business services and PostgreSQL as they become available.
@@ -685,7 +736,10 @@ Detailed task status is maintained in PROGRESS.md.
 | [SRS.md](../requirements/SRS.md) | Software Requirements Specification |
 | docs/database/ | Database design and ERD |
 | docs/api/ | Endpoint contracts and testing |
-| docs/uml/ | UML diagrams and OCL constraints |
+| docs/uml/ | UML diagrams |
+| [AUTH_API.md](../api/AUTH_API.md) | Auth endpoint contracts |
+| [AUTH_DATABASE.md](../database/AUTH_DATABASE.md) | Auth database schema |
+| [OCL_CONSTRAINTS.md](../OCL_CONSTRAINTS.md) | Business-rule traceability and formal OCL review |
 
 ---
 
