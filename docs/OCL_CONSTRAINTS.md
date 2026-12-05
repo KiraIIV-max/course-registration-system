@@ -1,4 +1,4 @@
-# Course Registration System - OCL Constraints
+﻿# Course Registration System - OCL Constraints
 
 ## 1. Introduction
 
@@ -256,3 +256,204 @@ Additional constraints will be documented for:
 Each constraint must be linked to its corresponding
 business requirement, UML model, implementation,
 and verification scenario.
+---
+
+# Course Service OCL Constraints
+
+## 1. Unique Course Code
+
+Every course must have a unique course code.
+
+```ocl
+context Course
+inv UniqueCourseCode:
+    Course.allInstances()->isUnique(c | c.courseCode)
+```
+
+Implementation:
+- CourseService
+- CourseRepository
+- PostgreSQL UNIQUE constraint
+
+## 2. Positive Credit Hours
+
+Course credit hours must be greater than zero.
+
+```ocl
+context Course
+inv PositiveCreditHours:
+    self.creditHours > 0
+```
+
+Implementation:
+- CreateCourseRequest
+- UpdateCourseRequest
+- CourseService
+- Database CHECK constraint
+
+## 3. Positive Course Capacity
+
+Course capacity must be greater than zero.
+
+```ocl
+context Course
+inv PositiveCapacity:
+    self.capacity > 0
+```
+
+Implementation:
+- DTO validation
+- CourseService
+- Database CHECK constraint
+
+## 4. Valid Occupied Seats
+
+Occupied seats must remain between zero
+and the maximum course capacity.
+
+```ocl
+context Course
+inv ValidOccupiedSeats:
+    self.seatsTaken >= 0 and
+    self.seatsTaken <= self.capacity
+```
+
+Implementation:
+- CourseService
+- Course entity
+- Database CHECK constraint
+
+## 5. Available Seats Calculation
+
+Available seats must equal course capacity
+minus occupied seats.
+
+```ocl
+context Course
+inv CorrectAvailableSeats:
+    self.getAvailableSeats() =
+        self.capacity - self.seatsTaken
+```
+
+Implementation:
+- Course.getAvailableSeats()
+
+## 6. Course Availability
+
+A course is available when occupied seats
+are less than its maximum capacity.
+
+```ocl
+context Course
+inv CorrectAvailability:
+    self.isAvailable() =
+        (self.seatsTaken < self.capacity)
+```
+
+Implementation:
+- Course.isAvailable()
+
+## 7. Seat Reservation Contract
+
+Preconditions:
+
+- The course must exist.
+- At least one seat must be available.
+
+Postconditions:
+
+- Occupied seats increase by one.
+- Available seats decrease by one.
+- Capacity remains unchanged.
+
+Implementation:
+- CourseService.reserveSeat()
+- CourseRepository.findByIdForUpdate()
+- Transaction management
+- Pessimistic write locking
+
+## 8. Seat Release Contract
+
+Preconditions:
+
+- The course must exist.
+- Occupied seats must be greater than zero.
+
+Postconditions:
+
+- Occupied seats decrease by one.
+- Available seats increase by one.
+- Capacity remains unchanged.
+
+Implementation:
+- CourseService.releaseSeat()
+- Transaction management
+- Pessimistic write locking
+
+## 9. Course Deletion Contract
+
+Preconditions:
+
+- The course must exist.
+- Occupied seats must equal zero.
+
+Postcondition:
+
+- The course no longer exists in the database.
+
+Implementation:
+- CourseService.deleteCourse()
+
+## 10. Course Capacity Update Contract
+
+Preconditions:
+
+- The course must exist.
+- New capacity must be greater than zero.
+- New capacity must not be less than occupied seats.
+
+Postconditions:
+
+- Capacity equals the requested capacity.
+- Occupied seats remain unchanged.
+
+Implementation:
+- CourseService.updateCourse()
+
+## 11. Verification Summary
+
+| Business Rule | Implementation | Status |
+|---------------|----------------|--------|
+| Unique course code | Service and Database | Implemented |
+| Positive credit hours | Validation and Database | Implemented |
+| Positive capacity | Validation and Database | Implemented |
+| Valid occupied seats | Service and Database | Implemented |
+| Available seats calculation | Entity | Implemented |
+| Course availability | Entity | Implemented |
+| Prevent overbooking | Pessimistic locking | Tested |
+| Seat reservation | Service | Tested |
+| Seat release | Service | Tested |
+| Course deletion protection | Service | Tested |
+| Capacity update protection | Service | Tested |
+
+## 12. Testing Summary
+
+- Unit Tests: 20 passed
+- Core Integration Tests: 12 passed
+- Search Integration Tests: 12 passed
+- Total: 44 passed
+- Failures: 0
+- Errors: 0
+
+OCL constraints describe the business rules.
+
+These rules are enforced through Java validation,
+service-layer logic, database constraints and
+transaction management.
+
+Formal operation contracts must be aligned with
+the final UML class diagram.
+
+Enrollment Service integration remains pending.
+
+---

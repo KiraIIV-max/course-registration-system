@@ -2,7 +2,7 @@
 
 **Course:** Software Engineering II
 
-**Last Updated:** December 4, 2026
+**Last Updated:** December 5, 2026
 
 **Active Branch:** development
 
@@ -31,7 +31,7 @@ Each member is responsible for keeping their assigned section up to date.
 |---|---|---|
 | Member 1 | Infrastructure & Integration | 🟡 In Progress |
 | Member 2 | Authentication & Students | 🔵 Core service verified; final review pending |
-| Member 3 | Course Management | ⚫ Not Reported |
+| Member 3 | Course Management | 🔵 Core service verified; final review and integration pending |
 | Member 4 | Enrollment Management | ⚫ Not Reported |
 | Member 5 | Grades & AOP | ⚫ Not Reported |
 | Member 6 | Frontend & Documentation | ⚫ Not Reported |
@@ -42,7 +42,7 @@ Each member is responsible for keeping their assigned section up to date.
 
 **Name:** [Member Name]
 
-**Last Updated:** December 4, 2026
+**Last Updated:** December 5, 2026
 
 **Overall Status:** 🟡 In Progress
 
@@ -83,7 +83,8 @@ Each member is responsible for keeping their assigned section up to date.
 - [x] Commit and push health-check improvements and updated documentation (18dd7ee).
 - [ ] Prepare Architecture Diagram.
 - [x] Verify Auth Service routing through the API Gateway.
-- [ ] Verify routing to all remaining business services.
+- [x] Verify Course Service routing through the API Gateway.
+- [ ] Verify routing to Enrollment and Grade services.
 - [ ] Perform Load Balancing Testing.
 - [ ] Coordinate security integration.
 - [ ] Integrate all business microservices.
@@ -109,7 +110,8 @@ Each member is responsible for keeping their assigned section up to date.
 | Initial Enrollment Route | Expected HTTP 503 |
 | Initial Grade Route | Expected HTTP 503 |
 | Auth Service routing | Passed — expected HTTP 401 from protected endpoint without JWT |
-| Remaining business-service routing | Pending |
+| Course Service routing | Passed — HTTP 401 without JWT; authenticated E2E reported successful |
+| Enrollment and Grade service routing | Pending |
 | Load Balancing Testing | Pending |
 | Docker Compose configuration and cached build | Passed |
 | Multi-stage infrastructure images | Built and tested |
@@ -137,7 +139,8 @@ The HTTP 503 responses are expected while the destination business services are 
 | 2026-11-26 | Draft shared API and security standards and documentation | 5c6318f |
 | 2026-11-26 | Pinned multi-stage Dockerfiles, Maven Wrapper alignment, initial Compose, verified infrastructure and updated documentation | 925337c |
 | 2026-11-26 | Compose health checks, curl runtime installation, healthy startup dependency, clean build and infrastructure regression testing | 18dd7ee |
-| 2026-12-04 | Auth Service Docker integration, PostgreSQL connectivity, Eureka registration and Gateway routing | Pending commit |
+| 2026-12-04 | Auth Service Docker integration, PostgreSQL connectivity, Eureka registration and Gateway routing | b24fbd2 |
+| 2026-12-05 | Course Service Docker overlay, PostgreSQL connectivity, Eureka registration and Gateway routing | Pending commit |
 
 ### Blockers
 
@@ -152,14 +155,14 @@ The HTTP 503 responses are expected while the destination business services are 
 
 ### Next Steps
 
-1. Review and commit the Auth integration milestone and updated documentation.
+1. Review and commit the Course integration milestone and updated documentation.
 2. Coordinate team approval of shared API and security standards.
 3. Prepare the Architecture Diagram with the team.
 4. Verify a clean Compose build on another team member's machine.
 5. Integrate business services as they become available.
 6. Verify successful routing, load balancing, security and final system integration.
 
-The base Compose environment contains Eureka and API Gateway. The compose.auth.yaml overlay adds Auth Service version 0.0.1. All three containers were verified healthy on December 4, 2026. Auth connects to host PostgreSQL via host.docker.internal. The final unified Compose environment remains pending. Health checks use curl against `/actuator/health` every 10 seconds, with a 5-second timeout, 5 retries and a 40-second start period. Gateway startup depends on Eureka being healthy. The curl package version is not pinned. Docker packaging skips Maven tests; local Maven verification was performed separately. Full deployment remains pending.
+The base Compose environment contains Eureka and API Gateway. The compose.auth.yaml overlay adds Auth Service version 0.0.1. All three containers were verified healthy on December 4, 2026. Auth connects to host PostgreSQL via host.docker.internal. The compose.course.yaml overlay adds Course Service version 0.0.1. All four containers were verified healthy on December 5, 2026. Course also connects to host PostgreSQL via host.docker.internal. The final unified Compose environment remains pending. Health checks use curl against `/actuator/health` every 10 seconds, with a 5-second timeout, 5 retries and a 40-second start period. Gateway startup depends on Eureka being healthy. The curl package version is not pinned. Docker packaging skips Maven tests; local Maven verification was performed separately. Full deployment remains pending.
 
 ---
 
@@ -211,7 +214,8 @@ The base Compose environment contains Eureka and API Gateway. The compose.auth.y
 - [ ] Run final Postman collection against Docker through the Gateway.
 - [ ] Review service README, API and database documentation.
 - [ ] Complete formal OCL expressions and UML consistency review.
-- [ ] Review secrets and commit/push Auth Service changes.
+- [x] Commit and push Auth Service changes (b24fbd2).
+- [ ] Final shared configuration and secrets review.
 
 ### Verified Testing Results
 
@@ -240,7 +244,7 @@ Selected test run: BUILD SUCCESS, 26.954 seconds (December 4, 2026).
 
 | Date | Contribution | Commit | Test Result |
 |---|---|---|---|
-| 2026-12-04 | Auth and student management implementation, automated tests, Swagger and Docker integration | Pending commit; actual contributor to be confirmed | 28/28 selected tests passed; deployment verified |
+| 2026-12-04 | Auth and student management implementation, automated tests, Swagger and Docker integration | b24fbd2; actual contributor to be confirmed | 28/28 selected tests passed; deployment verified |
 
 ### Blockers
 
@@ -253,7 +257,7 @@ Selected test run: BUILD SUCCESS, 26.954 seconds (December 4, 2026).
 1. Verify the complete Postman collection through the Dockerized Gateway.
 2. Review Auth documentation, formal OCL and UML/ERD against implementation.
 3. Coordinate JWT validation and student identity contracts with other services.
-4. Review secrets, confirm actual contributors and commit/push changes to development.
+4. Review shared configuration and secrets; confirm actual contributors before final submission.
 
 ---
 
@@ -265,53 +269,97 @@ Selected test run: BUILD SUCCESS, 26.954 seconds (December 4, 2026).
 
 **Assigned Port:** 8082
 
-**Last Updated:** —
+**Last Updated:** December 5, 2026
 
-**Overall Status:** ⚫ Not Reported
+**Overall Status:** 🔵 Ready for Review — standalone implementation verified; cross-service integration pending
 
 ### Task Checklist
 
-- [ ] Initialize Course Service.
-- [ ] Configure PostgreSQL database.
-- [ ] Design course entities.
-- [ ] Implement repositories.
-- [ ] Implement request and response DTOs.
-- [ ] Implement course creation.
-- [ ] Implement course updates.
-- [ ] Implement course deletion rules.
-- [ ] Implement course listing.
-- [ ] Implement course search and filtering, subject to approved scope.
-- [ ] Implement course capacity management.
-- [ ] Implement course availability checks.
-- [ ] Implement course business rules.
-- [ ] Implement input validation.
-- [ ] Implement global exception handling.
-- [ ] Implement JWT validation and role authorization.
-- [ ] Configure Eureka registration.
-- [ ] Prepare Swagger documentation.
-- [ ] Prepare Postman requests.
-- [ ] Implement unit and integration tests.
-- [ ] Create Dockerfile.
+- [x] Initialize Course Service.
+- [x] Configure PostgreSQL database.
+- [x] Design course entities.
+- [x] Implement repositories.
+- [x] Implement request and response DTOs.
+- [x] Implement course creation.
+- [x] Implement course updates.
+- [x] Implement course deletion rules.
+- [x] Implement course listing.
+- [x] Implement course search and filtering, subject to approved scope.
+- [x] Implement course capacity management.
+- [x] Implement course availability checks.
+- [x] Implement course business rules.
+- [x] Implement input validation.
+- [x] Implement global exception handling.
+- [x] Implement JWT validation and role authorization.
+- [x] Configure Eureka registration.
+- [x] Prepare Swagger documentation.
+- [x] Prepare core Postman requests.
+- [ ] Review exported search/filter collection and sanitized environment before committing.
+- [x] Implement unit and integration tests.
+- [x] Create Dockerfile.
 - [ ] Coordinate the system Class Diagram.
 - [ ] Prepare course-related ERD components.
-- [ ] Define course-related OCL constraints.
+- [x] Draft course-related OCL invariants and business-rule mapping.
+- [ ] Align formal operation contracts with final UML.
 - [ ] Enforce approved OCL constraints in the implementation.
-- [ ] Document functional requirements and API contracts.
-- [ ] Verify integration through API Gateway.
+- [x] Document API contracts and database schema.
+- [ ] Review course functional requirements in the shared SRS.
+- [x] Verify integration through API Gateway.
+- [x] Implement internal seat reservation and release with pessimistic locking.
+- [x] Verify 44 selected automated tests.
+- [x] Build and run Course Service in Docker.
+- [x] Prepare service README, API and database documentation.
+- [ ] Coordinate Enrollment Service communication and seat reservation contracts.
+- [ ] Review and commit/push Course Service changes.
+
+### Verified Testing Results
+
+| Test Suite | Tests | Failures | Errors | Skipped |
+|---|---:|---:|---:|---:|
+| CourseServiceTest | 20 | 0 | 0 | 0 |
+| CourseIntegrationTest | 12 | 0 | 0 | 0 |
+| CourseSearchIntegrationTest | 12 | 0 | 0 | 0 |
+| Total | 44 | 0 | 0 | 0 |
+
+Selected test run: BUILD SUCCESS, 28.898 seconds (December 5, 2026).
+
+| Deployment Check | Result |
+|---|---|
+| Docker image build | Passed — course-registration/course-service:0.0.1 |
+| Latest Docker rebuild | Passed — 21.0 seconds |
+| Latest Course container startup | Healthy — 25.4 seconds |
+| Database connection | Passed — PostgreSQL 18.7, course_db |
+| Integration database | Verified — course_test_db |
+| Eureka registration | HTTP 204; COURSE-SERVICE UP |
+| Direct Course health check | HTTP 200 — UP |
+| Gateway protected endpoint | Expected HTTP 401 without JWT |
+| Docker internal communication | HTTP 200 — UP |
+| Restart count | 0 at runtime verification |
+| Core Postman E2E | 18 requests; 25 assertions passed before final documentation changes |
+| Docker E2E and search/filter Postman checks | Completion reported; final exported collection and results pending review |
+| Swagger UI | Completion reported; final OpenAPI review pending |
+
+The 44 tests cover the three selected test classes, not a verified full Maven test suite.
 
 ### Contribution History
 
 | Date | Contribution | Commit | Test Result |
 |---|---|---|---|
-| — | — | — | — |
+| 2026-12-05 | Course management, JWT authorization, search/filtering, seat capacity rules, automated tests, Docker and documentation | Pending commit; actual contributor to be confirmed | 44/44 selected tests passed; Docker healthy |
 
 ### Blockers
 
-- Not reported.
+- No active startup blocker in the latest run.
+- Enrollment integration, service-to-service authorization and reservation consistency remain pending.
+- Final UML/ERD and formal OCL operation contracts require team alignment.
+- Final collection export, shared configuration and contributor review remain pending.
 
 ### Next Steps
 
-- To be updated by Member 3.
+1. Review exported Postman collection and sanitized environment template.
+2. Review shared README, environment template and architecture/SRS references.
+3. Review secrets and commit/push the Course milestone to development.
+4. Coordinate Enrollment integration and final UML/ERD with the team.
 
 ---
 
@@ -507,12 +555,12 @@ Selected test run: BUILD SUCCESS, 26.954 seconds (December 4, 2026).
 | Discovery Server | 8761 | 🟢 Verified locally and in Docker |
 | API Gateway | 8090 | 🟢 Infrastructure verified locally and in Docker |
 | Auth Service | 8081 | 🟢 Core implementation and Docker deployment verified (0.0.1); final API collection review pending |
-| Course Service | 8082 | ⚫ Not Reported |
+| Course Service | 8082 | 🟢 Core implementation, search and Docker verified (0.0.1); integration pending |
 | Enrollment Service | 8083 | ⚫ Not Reported |
 | Grade Service | 8084 | ⚫ Not Reported |
 | React Frontend | 5173 | ⚫ Not Reported |
-| PostgreSQL | 5432 | 🟢 Auth development and test databases verified; remaining services pending |
-| Docker Compose | — | 🟢 Eureka, Gateway and Auth healthy using base file and Auth overlay; complete system pending |
+| PostgreSQL | 5432 | 🟢 Auth and Course development and test databases verified; remaining services pending |
+| Docker Compose | — | 🟢 Eureka, Gateway, Auth and Course healthy using base file and service overlays; complete system pending |
 
 ## 11. Technology Baseline
 
@@ -545,16 +593,16 @@ These versions represent the recorded team baseline. Each member must verify the
 | Sequence Diagram | Member 4 | Not Reported |
 | Activity Diagram | Member 4 | Not Reported |
 | ERD | Member 6 + Backend Members | Not Reported |
-| OCL Constraints | Backend Members | Auth business-rule mapping prepared; formal expressions and remaining services pending |
+| OCL Constraints | Backend Members | Auth and Course business-rule mapping prepared; Course invariants drafted; formal operation contracts and remaining services pending |
 | API & Security Standards | Member 1 + Member 2 | Draft |
-| Swagger Documentation | Backend Members | Auth prepared; remaining services pending |
-| Postman Collection | Member 1 + Backend Members | Auth collection prepared; final Docker run and remaining services pending |
-| Dockerfiles | Backend Members | Eureka, Gateway and Auth verified; remaining business services pending |
-| Docker Compose | Member 1 | Infrastructure and Auth overlay verified; complete configuration pending |
+| Swagger Documentation | Backend Members | Auth and Course prepared; final review and remaining services pending |
+| Postman Collection | Member 1 + Backend Members | Auth and Course core collections prepared; final exports and remaining services pending |
+| Dockerfiles | Backend Members | Eureka, Gateway, Auth and Course verified; remaining business services pending |
+| Docker Compose | Member 1 | Infrastructure, Auth and Course overlays verified; complete configuration pending |
 | AOP Implementation | Member 5 | Not Reported |
 | Final Report | Member 6 + Team | Pending |
 | Member Contributions | All Members | In Progress |
-| Final Integration Testing | Member 1 + Team | Auth integration tests passed; complete system testing pending |
+| Final Integration Testing | Member 1 + Team | Auth and Course selected integration tests passed; complete system testing pending |
 
 ## 13. Shared Documentation
 
@@ -576,7 +624,13 @@ These versions represent the recorded team baseline. Each member must verify the
 
 - docs/database/AUTH_DATABASE.md — Auth database documentation (review pending).
 
-- docs/OCL_CONSTRAINTS.md — Business-rule traceability and planned formal OCL review.
+- backend/course-service/README.md — Course Service documentation.
+
+- docs/api/COURSE_API.md — Course API contract.
+
+- docs/database/COURSE_DATABASE.md — Course database documentation.
+
+- docs/OCL_CONSTRAINTS.md — Auth and Course business-rule traceability and planned formal OCL review.
 
 - docs/api/postman/ — API testing collection and sanitized environment template.
 
@@ -658,4 +712,4 @@ The project is ready for final delivery when:
 
 **Progress Coordinator:** Member 1
 
-**Update Note:** Auth progress is recorded by service responsibility, not as proof of individual authorship. Confirm contributor names and commit IDs before final submission. Other members’ unreported statuses have been preserved.
+**Update Note:** Auth and Course progress is recorded by service responsibility, not as proof of individual authorship. Confirm contributor names and commit IDs before final submission. Other members’ unreported statuses have been preserved.
