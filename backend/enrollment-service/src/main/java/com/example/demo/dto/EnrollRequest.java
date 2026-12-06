@@ -1,5 +1,9 @@
 package com.example.demo.dto;
 
-public record EnrollRequest(Long studentId, Long courseId) {
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
+public record EnrollRequest(
+        @NotNull @Positive Long studentId,
+        @NotNull @Positive Long courseId) {
 }
