@@ -17,40 +17,35 @@ import java.util.Base64;
 @Configuration
 public class JwtConfig {
 
-    @Value("${jwt.secret}")
-    private String jwtSecret;
+        @Value("${jwt.secret}")
+        private String jwtSecret;
 
-    @Value("${jwt.issuer}")
-    private String issuer;
+        @Value("${jwt.issuer}")
+        private String issuer;
 
-    @Bean
-    public JwtDecoder jwtDecoder() {
+        @Bean
+        public JwtDecoder jwtDecoder() {
 
-        byte[] keyBytes =
-                Base64.getDecoder().decode(jwtSecret);
+                byte[] keyBytes = Base64.getDecoder().decode(jwtSecret);
 
-        if (keyBytes.length < 32) {
+                if (keyBytes.length < 32) {
 
-            throw new IllegalArgumentException(
-                    "JWT secret must contain at least 32 bytes"
-            );
+                        throw new IllegalArgumentException(
+                                        "JWT secret must contain at least 32 bytes");
+                }
+
+                SecretKey secretKey = new SecretKeySpec(
+                                keyBytes,
+                                "HmacSHA256");
+
+                NimbusJwtDecoder decoder = NimbusJwtDecoder
+                                .withSecretKey(secretKey)
+                                .macAlgorithm(MacAlgorithm.HS256)
+                                .build();
+
+                decoder.setJwtValidator(
+                                JwtValidators.createDefaultWithIssuer(issuer));
+
+                return decoder;
         }
-
-        SecretKey secretKey = new SecretKeySpec(
-                keyBytes,
-                "HmacSHA256"
-        );
-
-        NimbusJwtDecoder decoder =
-                NimbusJwtDecoder
-                        .withSecretKey(secretKey)
-                        .macAlgorithm(MacAlgorithm.HS256)
-                        .build();
-
-        decoder.setJwtValidator(
-                JwtValidators.createDefaultWithIssuer(issuer)
-        );
-
-        return decoder;
-    }
 }
