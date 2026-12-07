@@ -1,8 +1,10 @@
 package com.courseregistration.course.config;
 
+import com.courseregistration.course.security.InternalApiKeyFilter;
 import com.courseregistration.course.security.RestAuthenticationEntryPoint;
 import com.courseregistration.course.security.RestAccessDeniedHandler;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,6 +18,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -30,15 +33,21 @@ public class SecurityConfig {
     private final RestAccessDeniedHandler
             accessDeniedHandler;
 
+    private final String internalApiKey;
+
     public SecurityConfig(
             RestAuthenticationEntryPoint authenticationEntryPoint,
-            RestAccessDeniedHandler accessDeniedHandler
+            RestAccessDeniedHandler accessDeniedHandler,
+            @Value("${internal.api-key}") String internalApiKey
     ) {
+
         this.authenticationEntryPoint =
                 authenticationEntryPoint;
 
         this.accessDeniedHandler =
                 accessDeniedHandler;
+
+        this.internalApiKey = internalApiKey;
     }
 
     @Bean
@@ -47,6 +56,7 @@ public class SecurityConfig {
     ) throws Exception {
 
         http
+
                 .csrf(AbstractHttpConfigurer::disable)
 
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -89,6 +99,20 @@ public class SecurityConfig {
                                 "/v3/api-docs.yaml"
                         ).permitAll()
 
+                        // Internal Seat Operations
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/internal/courses/*/reserve/*",
+                                "/internal/courses/*/release/*"
+                        ).hasRole("INTERNAL_SERVICE")
+
+                        // Deny Other Internal Requests
+
+                        .requestMatchers(
+                                "/internal/**"
+                        ).denyAll()
+
                         // ADMIN & STUDENT - Read Courses
 
                         .requestMatchers(
@@ -124,6 +148,8 @@ public class SecurityConfig {
                         .anyRequest().denyAll()
                 )
 
+                // JWT Authentication
+
                 .oauth2ResourceServer(oauth2 ->
                         oauth2
                                 .jwt(jwt ->
@@ -137,6 +163,13 @@ public class SecurityConfig {
                                 .accessDeniedHandler(
                                         accessDeniedHandler
                                 )
+                )
+
+                // Internal API Key Authentication
+
+                .addFilterAfter(
+                        new InternalApiKeyFilter(internalApiKey),
+                        BearerTokenAuthenticationFilter.class
                 );
 
         return http.build();

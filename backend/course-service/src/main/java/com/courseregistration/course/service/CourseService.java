@@ -14,6 +14,7 @@ import com.courseregistration.course.exception.ResourceNotFoundException;
 
 import com.courseregistration.course.mapper.CourseMapper;
 import com.courseregistration.course.repository.CourseRepository;
+import com.courseregistration.course.repository.CourseSeatReservationRepository;
 import com.courseregistration.course.specification.CourseSpecification;
 
 import org.springframework.data.jpa.domain.Specification;
@@ -28,8 +29,14 @@ public class CourseService {
 
     private final CourseRepository courseRepository;
 
-    public CourseService(CourseRepository courseRepository) {
+    private final CourseSeatReservationRepository reservationRepository;
+
+    public CourseService(
+            CourseRepository courseRepository,
+            CourseSeatReservationRepository reservationRepository
+    ) {
         this.courseRepository = courseRepository;
+        this.reservationRepository = reservationRepository;
     }
 
     // ==========================================
@@ -51,6 +58,7 @@ public class CourseService {
         );
 
         if (courseRepository.existsByCourseCode(courseCode)) {
+
             throw new DuplicateResourceException(
                     "Course code already exists: " + courseCode
             );
@@ -66,7 +74,8 @@ public class CourseService {
                 normalizeOptional(request.semester())
         );
 
-        Course savedCourse = courseRepository.saveAndFlush(course);
+        Course savedCourse =
+                courseRepository.saveAndFlush(course);
 
         return CourseMapper.toResponse(savedCourse);
     }
@@ -94,15 +103,16 @@ public class CourseService {
             String semester,
             Boolean available,
             Integer creditHours,
-            String instructorName) {
+            String instructorName
+    ) {
 
         if (creditHours != null && creditHours <= 0) {
+
             throw new BusinessRuleException(
                     "Credit hours must be greater than zero"
             );
         }
 
-        // Preserve the original behavior without filters
         if ((keyword == null || keyword.isBlank())
                 && (semester == null || semester.isBlank())
                 && available == null
@@ -146,7 +156,8 @@ public class CourseService {
 
     @Transactional(readOnly = true)
     public CourseAvailabilityResponse getCourseAvailability(
-            Long courseId) {
+            Long courseId
+    ) {
 
         Course course = findCourseById(courseId);
 
@@ -160,7 +171,8 @@ public class CourseService {
     @Transactional
     public CourseResponse updateCourse(
             Long courseId,
-            UpdateCourseRequest request) {
+            UpdateCourseRequest request
+    ) {
 
         Course course = findCourseByIdForUpdate(courseId);
 
@@ -177,7 +189,8 @@ public class CourseService {
 
         if (courseRepository.existsByCourseCodeAndIdNot(
                 courseCode,
-                courseId)) {
+                courseId
+        )) {
 
             throw new DuplicateResourceException(
                     "Course code already exists: " + courseCode
@@ -226,12 +239,29 @@ public class CourseService {
 
         Course course = findCourseByIdForUpdate(courseId);
 
+        // Rule 1:
+        // Courses with occupied seats cannot be deleted.
+
         if (course.getSeatsTaken() > 0) {
 
             throw new BusinessRuleException(
                     "Cannot delete a course with occupied seats"
             );
         }
+
+        // Rule 2:
+        // Preserve course reservation history.
+
+        if (reservationRepository.existsByCourse_Id(courseId)) {
+
+            throw new CourseCapacityException(
+                    "Cannot delete a course with reservation history"
+            );
+        }
+
+        // Rule 3:
+        // Only courses without occupied seats or reservation
+        // history can be deleted.
 
         courseRepository.delete(course);
 
@@ -346,7 +376,8 @@ public class CourseService {
             String courseCode,
             String title,
             Integer creditHours,
-            Integer capacity) {
+            Integer capacity
+    ) {
 
         if (courseCode == null
                 || courseCode.isBlank()

@@ -2,25 +2,27 @@
 
 ## 1. Introduction
 
-Object Constraint Language (OCL) is used to describe
-formal business rules and consistency constraints
-that cannot be fully expressed using UML diagrams.
+Object Constraint Language (OCL) describes formal business
+rules and consistency constraints that cannot be fully
+expressed using UML diagrams alone.
 
-OCL constraints complement UML models and help
-ensure that the implementation satisfies the
-specified business requirements.
+The implemented business rules are enforced through
+Java validation, service-layer logic, database constraints,
+security and transaction management.
+
+Formal expressions must be aligned with the final UML model.
 
 ## 2. Constraint Types
 
 ### Invariant
 
-A condition that must remain true for valid
-instances of a class.
+A condition that must remain true for valid instances
+of a class.
 
 ### Precondition
 
 A condition that must hold before an operation
-is executed.
+is executed successfully.
 
 ### Postcondition
 
@@ -35,9 +37,7 @@ Type: Invariant
 
 Context: User
 
-Business Rule:
-
-Every user must have a unique email address.
+Every user must have a unique normalized email address.
 
 Implementation:
 
@@ -52,10 +52,7 @@ Type: Invariant
 
 Context: StudentProfile
 
-Business Rule:
-
-Every student profile must have a unique student
-number.
+Every student profile must have a unique student number.
 
 Implementation:
 
@@ -69,14 +66,12 @@ Type: Invariant
 
 Context: StudentProfile
 
-Business Rule:
-
 A student's academic level must be greater than zero.
 
 Implementation:
 
-- @Positive validation
-- @NotNull validation
+- @Positive
+- @NotNull
 - Database CHECK constraint
 
 ### AUTH-04: Registered Student Role
@@ -84,8 +79,6 @@ Implementation:
 Type: Postcondition
 
 Context: AuthService.register()
-
-Business Rule:
 
 Every account created through public registration
 must have the STUDENT role.
@@ -102,10 +95,8 @@ Type: Precondition
 
 Context: AuthService.register()
 
-Business Rule:
-
 Registration requires a valid email, an available
-student number, a valid password, and valid
+student number, a valid password and valid
 student profile information.
 
 Implementation:
@@ -120,10 +111,8 @@ Type: Postcondition
 
 Context: AuthService.register()
 
-Business Rule:
-
 A successful student registration must create
-a user account and an associated student profile.
+a user account and its associated student profile.
 
 Implementation:
 
@@ -137,10 +126,8 @@ Type: Postcondition
 
 Context: StudentService.updateMyProfile()
 
-Business Rule:
-
-A student updating their own profile must not
-change their department.
+Students updating their own profiles cannot change
+their departments.
 
 Implementation:
 
@@ -153,10 +140,8 @@ Type: Postcondition
 
 Context: StudentService.updateMyProfile()
 
-Business Rule:
-
-A student updating their own profile must not
-change their academic level.
+Students updating their own profiles cannot change
+their academic levels.
 
 Implementation:
 
@@ -169,11 +154,8 @@ Type: Precondition
 
 Context: Administrative Student Operations
 
-Business Rule:
-
-Only authenticated administrators are allowed
-to retrieve all students or modify another
-student's academic information.
+Only authenticated administrators may retrieve all
+students or modify another student's academic information.
 
 Implementation:
 
@@ -188,9 +170,7 @@ Type: Precondition
 
 Context: AuthService.register()
 
-Business Rule:
-
-The registration password must contain at least
+Registration passwords must contain at least
 8 characters and must not exceed 72 UTF-8 bytes.
 
 Implementation:
@@ -200,9 +180,9 @@ Implementation:
 - AuthService password validation
 - BusinessRuleException
 
-## 4. Constraint Traceability
+## 4. Auth Constraint Traceability
 
-| ID | Type | Enforcement Layer |
+| ID | Type | Enforcement |
 |---|---|---|
 | AUTH-01 | Invariant | Service and Database |
 | AUTH-02 | Invariant | Service and Database |
@@ -215,52 +195,11 @@ Implementation:
 | AUTH-09 | Precondition | Security |
 | AUTH-10 | Precondition | Validation and Service |
 
-## 5. Verification
+## 5. Course Service Constraints
 
-The Auth Service includes unit and integration
-tests covering registration, authentication,
-authorization, input validation, and business
-rule enforcement.
+### COURSE-01: Unique Course Code
 
-Verified automated test results:
-
-- Unit tests: 16 passed.
-- Integration tests: 12 passed.
-- Total: 28 passed.
-- Failures: 0.
-- Errors: 0.
-
-## 6. Formal OCL Expressions
-
-Formal OCL expressions must be written and reviewed
-against the final UML Class Diagram.
-
-Class names, attributes, association roles,
-operation parameters, and return types must
-match the final model.
-
-This document currently provides business rule
-definitions and implementation traceability.
-
-The formal OCL expressions remain subject to
-team completion and review.
-
-## 7. Other Microservices
-
-Additional constraints will be documented for:
-
-- Course Service.
-- Enrollment Service.
-- Grade Service.
-
-Each constraint must be linked to its corresponding
-business requirement, UML model, implementation,
-and verification scenario.
----
-
-# Course Service OCL Constraints
-
-## 1. Unique Course Code
+Type: Invariant
 
 Every course must have a unique course code.
 
@@ -271,13 +210,14 @@ inv UniqueCourseCode:
 ```
 
 Implementation:
+
 - CourseService
 - CourseRepository
-- PostgreSQL UNIQUE constraint
+- Database UNIQUE constraint
 
-## 2. Positive Credit Hours
+### COURSE-02: Positive Credit Hours
 
-Course credit hours must be greater than zero.
+Type: Invariant
 
 ```ocl
 context Course
@@ -286,14 +226,15 @@ inv PositiveCreditHours:
 ```
 
 Implementation:
+
 - CreateCourseRequest
 - UpdateCourseRequest
 - CourseService
-- Database CHECK constraint
+- Database constraints
 
-## 3. Positive Course Capacity
+### COURSE-03: Positive Capacity
 
-Course capacity must be greater than zero.
+Type: Invariant
 
 ```ocl
 context Course
@@ -302,14 +243,14 @@ inv PositiveCapacity:
 ```
 
 Implementation:
-- DTO validation
+
+- Request validation
 - CourseService
-- Database CHECK constraint
+- Database constraints
 
-## 4. Valid Occupied Seats
+### COURSE-04: Valid Occupied Seats
 
-Occupied seats must remain between zero
-and the maximum course capacity.
+Type: Invariant
 
 ```ocl
 context Course
@@ -319,14 +260,16 @@ inv ValidOccupiedSeats:
 ```
 
 Implementation:
-- CourseService
+
 - Course entity
+- CourseService
+- CourseReservationService
 - Database CHECK constraint
+- Pessimistic write locking
 
-## 5. Available Seats Calculation
+### COURSE-05: Available Seats Calculation
 
-Available seats must equal course capacity
-minus occupied seats.
+Type: Invariant
 
 ```ocl
 context Course
@@ -336,12 +279,12 @@ inv CorrectAvailableSeats:
 ```
 
 Implementation:
+
 - Course.getAvailableSeats()
 
-## 6. Course Availability
+### COURSE-06: Course Availability
 
-A course is available when occupied seats
-are less than its maximum capacity.
+Type: Invariant
 
 ```ocl
 context Course
@@ -351,66 +294,101 @@ inv CorrectAvailability:
 ```
 
 Implementation:
+
 - Course.isAvailable()
 
-## 7. Seat Reservation Contract
+### COURSE-07: Seat Reservation Contract
 
-Preconditions:
+Type: Precondition and Postcondition
 
-- The course must exist.
+Preconditions for a new reservation:
+
+- Course must exist.
 - At least one seat must be available.
+- Reservation identifier must be valid.
+- The reservation identifier must not belong to another course.
+- The reservation identifier must not represent a released reservation.
 
-Postconditions:
+Postconditions for a new successful reservation:
 
 - Occupied seats increase by one.
 - Available seats decrease by one.
 - Capacity remains unchanged.
+- A RESERVED reservation record exists.
+
+A repeated RESERVED reservation must not increase
+occupied seats again.
 
 Implementation:
-- CourseService.reserveSeat()
+
+- CourseReservationService.reserveSeat()
+- CourseSeatReservationRepository
 - CourseRepository.findByIdForUpdate()
 - Transaction management
 - Pessimistic write locking
 
-## 8. Seat Release Contract
+### COURSE-08: Seat Release Contract
+
+Type: Precondition and Postcondition
 
 Preconditions:
 
-- The course must exist.
-- Occupied seats must be greater than zero.
+- Course must exist.
+- Reservation must exist and belong to the course.
+- Occupied seats must be positive for a new release.
 
-Postconditions:
+Postconditions for the first successful release:
 
 - Occupied seats decrease by one.
 - Available seats increase by one.
 - Capacity remains unchanged.
+- Reservation status becomes RELEASED.
+- Release timestamp is recorded.
+
+A repeated release must not decrease occupied seats again.
 
 Implementation:
-- CourseService.releaseSeat()
+
+- CourseReservationService.releaseSeat()
+- CourseSeatReservation.release()
 - Transaction management
 - Pessimistic write locking
 
-## 9. Course Deletion Contract
+### COURSE-09: Course Deletion Contract
+
+Type: Precondition and Postcondition
 
 Preconditions:
 
-- The course must exist.
+- Course must exist.
 - Occupied seats must equal zero.
+- No reservation history may exist.
 
 Postcondition:
 
 - The course no longer exists in the database.
 
 Implementation:
-- CourseService.deleteCourse()
 
-## 10. Course Capacity Update Contract
+- CourseService.deleteCourse()
+- CourseSeatReservationRepository.existsByCourse_Id()
+- Pessimistic write locking
+- Foreign-key constraint
+
+Expected rejection behavior:
+
+- Occupied seats: HTTP 400.
+- Reservation history: HTTP 409.
+
+### COURSE-10: Capacity Update Contract
+
+Type: Precondition and Postcondition
 
 Preconditions:
 
-- The course must exist.
+- Course must exist.
 - New capacity must be greater than zero.
-- New capacity must not be less than occupied seats.
+- New capacity must not be below occupied seats.
 
 Postconditions:
 
@@ -418,42 +396,396 @@ Postconditions:
 - Occupied seats remain unchanged.
 
 Implementation:
+
 - CourseService.updateCourse()
+- CourseCapacityException
+- Transaction management
 
-## 11. Verification Summary
+## 6. Course Reservation Constraints
 
-| Business Rule | Implementation | Status |
-|---------------|----------------|--------|
-| Unique course code | Service and Database | Implemented |
-| Positive credit hours | Validation and Database | Implemented |
-| Positive capacity | Validation and Database | Implemented |
-| Valid occupied seats | Service and Database | Implemented |
-| Available seats calculation | Entity | Implemented |
-| Course availability | Entity | Implemented |
-| Prevent overbooking | Pessimistic locking | Tested |
-| Seat reservation | Service | Tested |
-| Seat release | Service | Tested |
-| Course deletion protection | Service | Tested |
-| Capacity update protection | Service | Tested |
+### RES-01: Unique Reservation Identifier
 
-## 12. Testing Summary
+Type: Invariant
 
-- Unit Tests: 20 passed
-- Core Integration Tests: 12 passed
-- Search Integration Tests: 12 passed
-- Total: 44 passed
-- Failures: 0
-- Errors: 0
+Every reservation has a unique reservation identifier.
 
-OCL constraints describe the business rules.
+Implementation:
 
-These rules are enforced through Java validation,
-service-layer logic, database constraints and
-transaction management.
+- CourseSeatReservation primary key
+- UUID reservation identifier
+- Database primary-key constraint
 
-Formal operation contracts must be aligned with
-the final UML class diagram.
+### RES-02: Reservation Ownership
 
-Enrollment Service integration remains pending.
+Type: Invariant
 
----
+Every reservation belongs to exactly one course.
+
+Implementation:
+
+- CourseSeatReservation.course
+- @ManyToOne(optional = false)
+- Non-null foreign key
+- CourseReservationService ownership validation
+
+### RES-03: Reservation State
+
+Type: Invariant
+
+Every reservation has one of the supported states:
+
+- RESERVED
+- RELEASED
+
+Implementation:
+
+- ReservationStatus enum
+- Non-null status field
+
+### RES-04: Released Reservation Protection
+
+Type: Precondition
+
+A RELEASED reservation identifier cannot be reused
+to reserve another seat.
+
+Implementation:
+
+- CourseReservationService.reserveSeat()
+- Reservation status validation
+- HTTP 409 conflict
+
+### RES-05: Idempotent Reservation
+
+Type: Postcondition
+
+Repeating a successful reservation for the same
+course and reservation identifier does not increase
+occupied seats again.
+
+Implementation:
+
+- Persistent reservation identifier
+- Existing reservation lookup
+- Pessimistic write locking
+- CourseReservationService
+
+### RES-06: Idempotent Release
+
+Type: Postcondition
+
+Repeating a successful release does not decrease
+occupied seats again.
+
+Implementation:
+
+- ReservationStatus.RELEASED
+- Existing reservation lookup
+- CourseReservationService
+
+### RES-07: Reservation History Preservation
+
+Type: Postcondition
+
+A successful seat release preserves the reservation
+record with status RELEASED and its release timestamp.
+
+Implementation:
+
+- CourseSeatReservation.release()
+- CourseSeatReservationRepository
+- Course deletion protection
+
+## 7. Enrollment Service Constraints
+
+### ENR-01: Positive Student Identifier
+
+Type: Invariant
+
+Every enrollment references a positive student identifier.
+
+Implementation:
+
+- EnrollRequest validation
+- EnrollmentService identity validation
+
+### ENR-02: Positive Course Identifier
+
+Type: Invariant
+
+Every enrollment references a positive course identifier.
+
+Implementation:
+
+- EnrollRequest validation
+- EnrollmentService.validateId()
+
+### ENR-03: Unique Student-Course Enrollment
+
+Type: Invariant
+
+A student cannot have multiple enrollment records
+for the same course.
+
+Implementation:
+
+- UNIQUE (student_id, course_id)
+- EnrollmentRepository
+- EnrollmentTransactionService
+- Concurrent duplicate handling
+
+### ENR-04: Unique Reservation Identifier
+
+Type: Invariant
+
+Each enrollment has a unique reservation identifier.
+
+Implementation:
+
+- Enrollment.reservationId
+- UUID generation
+- Database UNIQUE constraint
+
+### ENR-05: Student Identity Validation
+
+Type: Precondition
+
+An enrollment or withdrawal request must reference
+a valid student profile resolved through Auth Service.
+
+Implementation:
+
+- AuthClient.getMyProfile()
+- AuthClient.getStudentById()
+- EnrollmentService.resolveStudentId()
+
+### ENR-06: Student Enrollment Ownership
+
+Type: Precondition
+
+A STUDENT may manage only their own enrollments.
+
+Implementation:
+
+- JWT role claim
+- Auth Service student profile lookup
+- EnrollmentService ownership checks
+- HTTP 403 rejection
+
+### ENR-07: Administrator Enrollment Management
+
+Type: Precondition
+
+An ADMIN must provide a valid target student identifier
+when enrolling or withdrawing on behalf of a student.
+
+Implementation:
+
+- EnrollmentService.resolveStudentId()
+- AuthClient.getStudentById()
+- Identifier validation
+
+### ENR-08: Successful Enrollment Confirmation
+
+Type: Postcondition
+
+After successful enrollment:
+
+- The local enrollment status is ENROLLED.
+- The corresponding seat reservation succeeded.
+- The enrollment confirmation timestamp is recorded.
+- The same student-course pair remains unique.
+
+Implementation:
+
+- CourseClient.reserveSeat()
+- EnrollmentTransactionService.confirmEnrollment()
+- Enrollment.confirmEnrollment()
+
+### ENR-09: Idempotent Enrollment
+
+Type: Postcondition
+
+Repeating an already successful enrollment request
+returns the existing enrollment without reserving
+an additional seat.
+
+Implementation:
+
+- Existing enrollment lookup
+- EnrollmentStatus.ENROLLED
+- Stable reservation identifier
+
+### ENR-10: Withdrawal Eligibility
+
+Type: Precondition
+
+The enrollment must exist and must not be PENDING.
+
+An existing WITHDRAWING operation may be retried.
+
+Implementation:
+
+- EnrollmentTransactionService.startWithdrawal()
+- EnrollmentStatus validation
+- HTTP 404 and HTTP 409 responses
+
+### ENR-11: Successful Withdrawal
+
+Type: Postcondition
+
+After a successful withdrawal:
+
+- The corresponding seat has been released.
+- The enrollment record no longer exists.
+- The reservation history remains in Course Service.
+
+Implementation:
+
+- CourseClient.releaseSeat()
+- EnrollmentTransactionService.completeWithdrawal()
+- Local database transaction
+
+### ENR-12: Confirmed Enrollment Timestamp
+
+Type: Invariant
+
+Confirmed and withdrawing enrollments must have
+an enrollment confirmation timestamp.
+
+Implementation:
+
+- Enrollment.confirmEnrollment()
+- Enrollment.startWithdrawal()
+- Controlled state transitions
+
+### ENR-13: Stable Reservation Identity
+
+Type: Invariant
+
+An enrollment's reservation identifier does not change
+throughout its lifecycle.
+
+Implementation:
+
+- Immutable reservation field mapping
+- UUID generation at enrollment creation
+- Persistent retry mechanism
+
+### ENR-14: Valid Enrollment Lifecycle
+
+Type: Precondition and Postcondition
+
+Supported state transitions:
+
+PENDING -> ENROLLED -> WITHDRAWING -> Deleted
+
+Retry operations may resume PENDING or WITHDRAWING
+records using the existing reservation identifier.
+
+Implementation:
+
+- EnrollmentStatus enum
+- Enrollment entity methods
+- EnrollmentTransactionService
+- EnrollmentService
+
+## 8. Constraint Verification
+
+| Business Rule | Enforcement | Verification |
+|---|---|---|
+| Unique user email | Auth Service and Database | Tested |
+| Unique student number | Auth Service and Database | Tested |
+| Positive academic level | Validation and Database | Tested |
+| Registration role | AuthService | Tested |
+| Student profile protection | Security and Service | Tested |
+| Unique course code | Course Service and Database | Tested |
+| Positive course capacity | Validation and Service | Tested |
+| Valid occupied seats | Service and Database | Tested |
+| Prevent concurrent overbooking | Pessimistic locking | Tested |
+| Reservation idempotency | Reservation records | Tested |
+| Release idempotency | Reservation status | Tested |
+| Course deletion protection | CourseService | Tested |
+| Preserve reservation history | Course Service | Tested |
+| Duplicate enrollment prevention | Enrollment Service and Database | Tested |
+| Student enrollment ownership | Security and Service | Tested |
+| Enrollment retry | Enrollment Service | Tested |
+| Successful seat release | Cross-service communication | Tested |
+| Enrollment withdrawal | Enrollment Service | Tested |
+
+## 9. Automated Testing Summary
+
+| Service | Passed | Failures | Errors | Skipped |
+|---|---:|---:|---:|---:|
+| Auth Service | 28 | 0 | 0 | 0 |
+| Course Service | 64 | 0 | 0 | 0 |
+| Enrollment Service | 44 | 0 | 0 | 0 |
+| Total | 136 | 0 | 0 | 0 |
+
+These results represent the selected automated test suites.
+
+Previous Enrollment end-to-end verification:
+
+- Requests: 27
+- Successful assertions: 65
+- Failed assertions: 0
+- Execution errors: 0
+
+## 10. Distributed Consistency Limitations
+
+Course and Enrollment services own independent databases.
+
+Local transactions do not guarantee a distributed
+ACID transaction across both services.
+
+A failed communication attempt may leave an enrollment
+in PENDING or WITHDRAWING state.
+
+The reservation identifier is retained to support manual retry.
+
+Automatic reconciliation and pending cancellation are
+not currently implemented.
+
+Constraints involving multiple services must distinguish
+successful completed operations from temporary
+intermediate processing states.
+
+## 11. Formal OCL Review
+
+The Course invariants include draft formal OCL expressions.
+
+The remaining constraints currently provide business-rule
+definitions and implementation traceability.
+
+Formal expressions for Auth, Reservation, Enrollment
+and Grade operations must be reviewed against the
+final UML Class Diagram.
+
+Class names, attributes, association roles, operation
+parameters and return types must match the final model.
+
+OCL expressions are not executed by a separate OCL engine
+in the current implementation.
+
+## 12. Remaining Constraints
+
+Grade Service constraints remain pending implementation
+and team review.
+
+Expected constraint areas include:
+
+- Valid grade range.
+- Valid confirmed enrollment.
+- Unique grade per enrollment, if approved.
+- Authorized grade modification.
+- GPA calculation, if approved.
+
+## 13. Related Documentation
+
+- [Course API](api/COURSE_API.md)
+- [Course Database](database/COURSE_DATABASE.md)
+- [Enrollment API](api/ENROLLMENT_API.md)
+- [Enrollment Database](database/ENROLLMENT_DATABASE.md)
+- [Auth API](api/AUTH_API.md)
+- [Auth Database](database/AUTH_DATABASE.md)
+- [Architecture](architecture/ARCHITECTURE.md)

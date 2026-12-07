@@ -1,51 +1,133 @@
 package com.example.demo.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
-@Table(name = "enrollments", uniqueConstraints = @UniqueConstraint(name = "uk_enrollment_student_course", columnNames = {
-        "student_id", "course_id" }))
+@Table(
+        name = "enrollments",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_enrollment_student_course",
+                        columnNames = {
+                                "student_id",
+                                "course_id"
+                        }
+                ),
+                @UniqueConstraint(
+                        name = "uk_enrollment_reservation",
+                        columnNames = "reservation_id"
+                )
+        }
+)
 public class Enrollment {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "student_id", nullable = false)
+    @Column(
+            name = "student_id",
+            nullable = false,
+            updatable = false
+    )
     private Long studentId;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "course_id", nullable = false)
-    private Course course;
+    @Column(
+            name = "course_id",
+            nullable = false,
+            updatable = false
+    )
+    private Long courseId;
 
-    @Column(name = "enrolled_at", nullable = false, updatable = false)
+    @Column(
+            name = "reservation_id",
+            nullable = false,
+            updatable = false
+    )
+    private UUID reservationId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(
+            name = "status",
+            nullable = false,
+            length = 20
+    )
+    private EnrollmentStatus status;
+
+    @Column(name = "enrolled_at")
     private Instant enrolledAt;
+
+    @Column(
+            name = "created_at",
+            nullable = false,
+            updatable = false
+    )
+    private Instant createdAt;
+
+    @Version
+    private Long version;
 
     public Enrollment() {
     }
 
-    public Enrollment(Long studentId, Course course) {
+    public Enrollment(
+            Long studentId,
+            Long courseId
+    ) {
+
         this.studentId = studentId;
-        this.course = course;
+        this.courseId = courseId;
+        this.reservationId = UUID.randomUUID();
+        this.status = EnrollmentStatus.PENDING;
+        this.createdAt = Instant.now();
     }
 
     @PrePersist
-    protected void setEnrolledAtIfMissing() {
-        if (enrolledAt == null) {
-            enrolledAt = Instant.now();
+    protected void prePersist() {
+
+        if (createdAt == null) {
+            createdAt = Instant.now();
         }
+
+        if (reservationId == null) {
+            reservationId = UUID.randomUUID();
+        }
+
+        if (status == null) {
+            status = EnrollmentStatus.PENDING;
+        }
+    }
+
+    public void confirmEnrollment() {
+
+        if (status != EnrollmentStatus.PENDING) {
+
+            throw new IllegalStateException(
+                    "Only pending enrollments can be confirmed"
+            );
+        }
+
+        this.status = EnrollmentStatus.ENROLLED;
+        this.enrolledAt = Instant.now();
+    }
+
+    public void startWithdrawal() {
+
+        if (status == EnrollmentStatus.WITHDRAWING) {
+            return;
+        }
+
+        if (status != EnrollmentStatus.ENROLLED) {
+
+            throw new IllegalStateException(
+                    "Only confirmed enrollments can be withdrawn"
+            );
+        }
+
+        this.status = EnrollmentStatus.WITHDRAWING;
     }
 
     public Long getId() {
@@ -56,23 +138,27 @@ public class Enrollment {
         return studentId;
     }
 
-    public void setStudentId(Long studentId) {
-        this.studentId = studentId;
+    public Long getCourseId() {
+        return courseId;
     }
 
-    public Course getCourse() {
-        return course;
+    public UUID getReservationId() {
+        return reservationId;
     }
 
-    public void setCourse(Course course) {
-        this.course = course;
+    public EnrollmentStatus getStatus() {
+        return status;
     }
 
     public Instant getEnrolledAt() {
         return enrolledAt;
     }
 
-    public void setEnrolledAt(Instant enrolledAt) {
-        this.enrolledAt = enrolledAt;
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Long getVersion() {
+        return version;
     }
 }

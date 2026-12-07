@@ -2,7 +2,6 @@ package com.courseregistration.course.service;
 
 import com.courseregistration.course.dto.request.CreateCourseRequest;
 import com.courseregistration.course.dto.request.UpdateCourseRequest;
-
 import com.courseregistration.course.dto.response.CourseResponse;
 import com.courseregistration.course.dto.response.CourseAvailabilityResponse;
 
@@ -14,6 +13,7 @@ import com.courseregistration.course.exception.DuplicateResourceException;
 import com.courseregistration.course.exception.ResourceNotFoundException;
 
 import com.courseregistration.course.repository.CourseRepository;
+import com.courseregistration.course.repository.CourseSeatReservationRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +35,9 @@ class CourseServiceTest {
 
     @Mock
     private CourseRepository courseRepository;
+
+    @Mock
+    private CourseSeatReservationRepository reservationRepository;
 
     @InjectMocks
     private CourseService courseService;
@@ -361,9 +364,15 @@ class CourseServiceTest {
         when(courseRepository.findByIdForUpdate(1L))
                 .thenReturn(Optional.of(course));
 
+        when(reservationRepository.existsByCourse_Id(1L))
+                .thenReturn(false);
+
         assertDoesNotThrow(
                 () -> courseService.deleteCourse(1L)
         );
+
+        verify(reservationRepository)
+                .existsByCourse_Id(1L);
 
         verify(courseRepository).delete(course);
 
@@ -383,8 +392,41 @@ class CourseServiceTest {
                 () -> courseService.deleteCourse(1L)
         );
 
+        verifyNoInteractions(reservationRepository);
+
         verify(courseRepository, never())
                 .delete(any(Course.class));
+    }
+
+    @Test
+    void deleteCourseWithReservationHistoryShouldFail() {
+
+        course.setSeatsTaken(0);
+
+        when(courseRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(course));
+
+        when(reservationRepository.existsByCourse_Id(1L))
+                .thenReturn(true);
+
+        CourseCapacityException exception =
+                assertThrows(
+                        CourseCapacityException.class,
+                        () -> courseService.deleteCourse(1L)
+                );
+
+        assertEquals(
+                "Cannot delete a course with reservation history",
+                exception.getMessage()
+        );
+
+        verify(reservationRepository)
+                .existsByCourse_Id(1L);
+
+        verify(courseRepository, never())
+                .delete(any(Course.class));
+
+        verify(courseRepository, never()).flush();
     }
 
     // ==========================================

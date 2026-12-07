@@ -1,172 +1,136 @@
-# Course Registration System — Team Progress Tracker
+# University Course Registration System - Progress Tracker
 
 **Course:** Software Engineering II
 
-**Last Updated:** December 5, 2026
+**Branch:** development
 
-**Active Branch:** development
+**Last Updated:** December 7, 2026
 
-**Overall Status:** In Progress
+**Project Status:** Active Development
 
 ## 1. Purpose
 
-This document tracks the development progress, individual contributions, completed tasks, testing results, blockers, and remaining work of all team members.
+This document tracks project implementation, testing,
+deployment, assigned responsibilities, outstanding work
+and individual contributions.
 
-Each member is responsible for keeping their assigned section up to date.
+A completed service does not automatically establish
+that every assigned task or individual contribution
+has been verified.
 
-## 2. Status Legend
+Actual contributor names and commit identifiers must
+be confirmed before final submission.
 
-| Status | Meaning |
+## 2. Current Project Milestone
+
+| Component | Status |
 |---|---|
-| 🟢 Done | Implemented and verified |
-| 🟡 In Progress | Currently being developed |
-| 🔵 Ready for Review | Completed but awaiting review |
-| 🟠 Blocked | Waiting for a dependency or issue resolution |
-| ⚪ To Do | Planned task |
-| ⚫ Not Reported | Current progress has not been reported |
+| Discovery Server | Verified |
+| API Gateway | Verified |
+| Auth Service | Implemented and tested |
+| Course Service | Implemented and tested |
+| Enrollment Service | Implemented and tested |
+| Grade Service | Not reported |
+| Frontend | Not reported |
+| AOP | Pending |
+| Final UML and ERD | Pending |
+| Full-system integration | Pending |
 
-## 3. Team Overview
+## 3. Team Responsibilities
 
-| Member | Responsibility | Status |
-|---|---|---|
-| Member 1 | Infrastructure & Integration | 🟡 In Progress |
-| Member 2 | Authentication & Students | 🔵 Core service verified; final review pending |
-| Member 3 | Course Management | 🔵 Core service verified; final review and integration pending |
-| Member 4 | Enrollment Management | ⚫ Not Reported |
-| Member 5 | Grades & AOP | ⚫ Not Reported |
-| Member 6 | Frontend & Documentation | ⚫ Not Reported |
+| Member | Assigned Responsibility |
+|---|---|
+| Member 1 | Infrastructure and Integration |
+| Member 2 | Authentication and Students |
+| Member 3 | Course Management |
+| Member 4 | Enrollment Management |
+| Member 5 | Grades and AOP |
+| Member 6 | Frontend and Documentation |
 
----
+Assignments must not be treated as proof of authorship.
 
-## 4. Member 1 — Infrastructure & Integration
+## 4. Member 1 — Infrastructure and Integration
 
 **Name:** [Member Name]
 
-**Last Updated:** December 5, 2026
+**Last Updated:** December 7, 2026
 
-**Overall Status:** 🟡 In Progress
+**Status:** Implemented infrastructure verified; final
+system integration remains pending.
 
 ### Task Checklist
 
-- [x] Prepare development environment.
-- [x] Establish agreed technology versions.
 - [x] Initialize GitHub repository.
-- [x] Create project folder structure.
-- [x] Configure .gitignore and .editorconfig.
-- [x] Establish main and development branches.
-- [x] Prepare initial project documentation.
-- [x] Initialize Eureka Discovery Server.
-- [x] Configure Eureka Server on port 8761.
-- [x] Build and test Discovery Server.
-- [x] Verify Eureka Dashboard.
-- [x] Initialize API Gateway.
-- [x] Configure Gateway on port 8090.
-- [x] Configure Eureka Discovery Client.
-- [x] Add Spring Cloud LoadBalancer dependency.
-- [x] Configure Gateway routes.
-- [x] Build and test API Gateway.
-- [x] Verify Gateway registration with Eureka.
-- [x] Verify Gateway health endpoint.
-- [x] Test initial unavailable-service routing behavior.
-- [x] Draft shared API and security standards.
-- [ ] Obtain team approval for shared standards.
-- [x] Update existing infrastructure documentation.
-- [x] Create Eureka Dockerfile.
-- [x] Create API Gateway Dockerfile.
-- [x] Create initial Docker Compose configuration.
-- [x] Verify infrastructure containers.
-- [x] Standardize infrastructure Maven wrappers and pin Docker base images.
-- [x] Commit and push the initial Docker milestone and documentation (925337c).
-- [x] Add Compose health checks and healthy startup dependency.
-- [x] Verify a clean Docker Compose build locally.
-- [ ] Verify a clean build on another team member’s machine.
-- [x] Commit and push health-check improvements and updated documentation (18dd7ee).
-- [ ] Prepare Architecture Diagram.
-- [x] Verify Auth Service routing through the API Gateway.
-- [x] Verify Course Service routing through the API Gateway.
-- [ ] Verify routing to Enrollment and Grade services.
-- [ ] Perform Load Balancing Testing.
-- [ ] Coordinate security integration.
-- [ ] Integrate all business microservices.
-- [ ] Collect and organize Postman collections.
-- [ ] Complete final Docker Compose configuration.
-- [ ] Perform system and integration testing.
-- [ ] Finalize README and deployment instructions.
-
-### Verified Testing Results
-
-| Test | Result |
-|---|---|
-| Discovery Server Maven Build | Passed |
-| Discovery Server Tests | Passed |
-| Eureka Dashboard | Passed |
-| API Gateway Maven Build | Passed |
-| API Gateway Tests | Passed |
-| Gateway Eureka Registration | Passed |
-| Gateway Health Check | HTTP 200 — UP |
-| Initial Auth Route | Expected HTTP 503 |
-| Initial Students Route | Expected HTTP 503 |
-| Initial Course Route | Expected HTTP 503 |
-| Initial Enrollment Route | Expected HTTP 503 |
-| Initial Grade Route | Expected HTTP 503 |
-| Auth Service routing | Passed — expected HTTP 401 from protected endpoint without JWT |
-| Course Service routing | Passed — HTTP 401 without JWT; authenticated E2E reported successful |
-| Enrollment and Grade service routing | Pending |
-| Load Balancing Testing | Pending |
-| Docker Compose configuration and cached build | Passed |
-| Multi-stage infrastructure images | Built and tested |
-| Shared Docker bridge network | Verified |
-| Containerized Eureka health | HTTP 200 — UP |
-| Containerized Gateway health | HTTP 200 — UP |
-| Eureka registry lookup | HTTP 200 — API-GATEWAY UP |
-| Gateway registration logs | HTTP 204 |
-| Containerized course route without destination | Expected HTTP 503 |
-| Clean Compose build on another machine | Pending |
-| Compose readiness checks | Passed — both containers healthy (0.0.3) |
-| Local clean Compose build | Passed — both images built in 143.6 seconds |
-| Healthy startup dependency | Passed — Eureka healthy before Gateway startup |
-| Version 0.0.3 regression checks | Passed — health 200, registry UP, registration 204, expected course route 503 |
-
-The HTTP 503 responses are expected while the destination business services are unavailable. They do not confirm successful request forwarding or load distribution.
+- [x] Establish development branch.
+- [x] Create repository structure.
+- [x] Configure project documentation structure.
+- [x] Implement Discovery Server.
+- [x] Configure Netflix Eureka.
+- [x] Implement API Gateway.
+- [x] Configure service-name-based routes.
+- [x] Configure Spring Cloud LoadBalancer.
+- [x] Implement infrastructure Dockerfiles.
+- [x] Configure shared Docker network.
+- [x] Implement infrastructure health checks.
+- [x] Verify local infrastructure startup.
+- [x] Verify infrastructure Docker deployment.
+- [x] Integrate Auth Service with Docker.
+- [x] Integrate Course Service with Docker.
+- [x] Integrate Enrollment Service with Docker.
+- [x] Configure database environment variables.
+- [x] Verify PostgreSQL connectivity.
+- [x] Coordinate shared JWT signing configuration.
+- [x] Configure internal service authentication.
+- [x] Verify previous Enrollment end-to-end testing.
+- [x] Verify five healthy containers.
+- [x] Update architecture documentation draft.
+- [ ] Integrate Grade Service.
+- [ ] Verify frontend integration.
+- [ ] Verify actual multi-instance load distribution.
+- [ ] Prepare final Architecture Diagram.
+- [ ] Verify a clean deployment on another machine.
+- [ ] Complete final secrets review.
+- [ ] Publish latest integration changes.
+- [ ] Complete full-system testing.
 
 ### Contribution History
 
-| Date | Contribution | Commit |
+| Milestone | Commit | Result |
 |---|---|---|
-| 2026-11-21 | Eureka Discovery Server implementation | 4b8cd1f |
-| — | Initial project documentation | 1ba3026 |
-| 2026-11-26 | API Gateway initialization and routing | de72ed2 |
-| 2026-11-26 | Draft shared API and security standards and documentation | 5c6318f |
-| 2026-11-26 | Pinned multi-stage Dockerfiles, Maven Wrapper alignment, initial Compose, verified infrastructure and updated documentation | 925337c |
-| 2026-11-26 | Compose health checks, curl runtime installation, healthy startup dependency, clean build and infrastructure regression testing | 18dd7ee |
-| 2026-12-04 | Auth Service Docker integration, PostgreSQL connectivity, Eureka registration and Gateway routing | b24fbd2 |
-| 2026-12-05 | Course Service Docker overlay, PostgreSQL connectivity, Eureka registration and Gateway routing | Pending commit |
+| Discovery Server implementation | 4b8cd1f | Verified |
+| API Gateway implementation | de72ed2 | Verified |
+| Initial Docker configuration | 925337c | Verified |
+| Health checks and clean builds | 18dd7ee | Verified |
+| Current five-service integration | Pending publication | Verified deployment |
 
-### Blockers
+Actual contributors must be confirmed.
 
-- Load balancing testing requires multiple running instances of a business microservice.
+### Deployment Verification
 
-- Routing to the remaining business services requires running destination services.
-- Auth Service startup initially returned HTTP 503 through the Gateway; a subsequent request returned the expected HTTP 401 without a token. Registry propagation delay is suspected, not proven.
+November 26, 2026:
 
-- Final integration depends on the remaining team members.
+- Infrastructure clean build completed in 143.6 seconds.
+- Discovery Server and API Gateway were healthy.
+- Eureka registration was verified.
+- Unavailable Course route returned expected HTTP 503.
 
-- Shared security conventions require coordination with the authentication service owner.
+December 7, 2026:
 
-### Next Steps
+- Auth, Course and Enrollment services integrated.
+- Five Docker containers reported healthy.
+- Database connectivity verified.
+- Shared JWT configuration verified.
+- Previous end-to-end communication tests passed.
 
-1. Review and commit the Course integration milestone and updated documentation.
-2. Coordinate team approval of shared API and security standards.
-3. Prepare the Architecture Diagram with the team.
-4. Verify a clean Compose build on another team member's machine.
-5. Integrate business services as they become available.
-6. Verify successful routing, load balancing, security and final system integration.
+### Blockers and Remaining Work
 
-The base Compose environment contains Eureka and API Gateway. The compose.auth.yaml overlay adds Auth Service version 0.0.1. All three containers were verified healthy on December 4, 2026. Auth connects to host PostgreSQL via host.docker.internal. The compose.course.yaml overlay adds Course Service version 0.0.1. All four containers were verified healthy on December 5, 2026. Course also connects to host PostgreSQL via host.docker.internal. The final unified Compose environment remains pending. Health checks use curl against `/actuator/health` every 10 seconds, with a 5-second timeout, 5 retries and a 40-second start period. Gateway startup depends on Eureka being healthy. The curl package version is not pinned. Docker packaging skips Maven tests; local Maven verification was performed separately. Full deployment remains pending.
+- Grade Service and frontend integration remain pending.
+- Multi-instance load distribution remains unverified.
+- Final cross-machine deployment remains unverified.
+- Latest integration changes require secrets review
+  and publication.
 
----
-
-## 5. Member 2 — Authentication & Students
+## 5. Member 2 — Authentication and Students
 
 **Name:** [Member Name]
 
@@ -174,9 +138,9 @@ The base Compose environment contains Eureka and API Gateway. The compose.auth.y
 
 **Assigned Port:** 8081
 
-**Last Updated:** December 4, 2026
+**Last Updated:** December 7, 2026
 
-**Overall Status:** 🔵 Ready for Review — core implementation verified; final checks pending
+**Status:** Core implementation verified; final review pending.
 
 ### Task Checklist
 
@@ -196,26 +160,25 @@ The base Compose environment contains Eureka and API Gateway. The compose.auth.y
 - [x] Implement input validation.
 - [x] Implement global exception handling.
 - [x] Configure Eureka registration.
-- [ ] Coordinate JWT configuration with other services.
+- [x] Coordinate JWT configuration with Course and Enrollment.
 - [x] Prepare Swagger documentation.
 - [x] Prepare Postman requests.
 - [x] Implement unit and integration tests.
 - [x] Create Dockerfile.
-- [ ] Prepare Use Case Diagram.
-- [ ] Document main use case descriptions.
-- [ ] Prepare student-related ERD components.
-- [ ] Prepare authentication-related Class Diagram components.
-- [ ] Document functional requirements and API contracts.
-- [x] Verify protected endpoint routing through API Gateway (expected HTTP 401 without JWT).
-- [x] Verify Docker image build and container health.
-- [x] Verify PostgreSQL connectivity from Docker.
+- [x] Verify API Gateway protected routing.
+- [x] Verify Docker image and container health.
+- [x] Verify PostgreSQL connectivity.
 - [x] Configure isolated integration test database.
 - [x] Verify 28 selected automated tests.
-- [ ] Run final Postman collection against Docker through the Gateway.
-- [ ] Review service README, API and database documentation.
-- [ ] Complete formal OCL expressions and UML consistency review.
-- [x] Commit and push Auth Service changes (b24fbd2).
-- [ ] Final shared configuration and secrets review.
+- [x] Publish Auth implementation baseline.
+- [ ] Review standalone Auth Postman final run.
+- [ ] Prepare Use Case Diagram.
+- [ ] Document use case descriptions.
+- [ ] Prepare Auth ERD components.
+- [ ] Prepare Auth Class Diagram components.
+- [ ] Review final SRS requirements.
+- [ ] Complete formal Auth OCL review.
+- [ ] Complete final secrets and configuration review.
 
 ### Verified Testing Results
 
@@ -226,40 +189,32 @@ The base Compose environment contains Eureka and API Gateway. The compose.auth.y
 | AuthIntegrationTest | 12 | 0 | 0 | 0 |
 | Total | 28 | 0 | 0 | 0 |
 
-Selected test run: BUILD SUCCESS, 26.954 seconds (December 4, 2026).
+Selected test run:
 
-| Deployment Check | Result |
-|---|---|
-| Docker image build | Passed — course-registration/auth-service:0.0.1 |
-| Database connection | Passed — PostgreSQL 18.7, auth_db |
-| Integration database | Verified — auth_test_db |
-| Eureka registration | HTTP 204 |
-| Eureka registry lookup | HTTP 200 — AUTH-SERVICE UP |
-| Direct Auth health check | HTTP 200 — UP |
-| Gateway protected endpoint | Expected HTTP 401 without JWT |
-| Compose container health | All three containers healthy |
-| Final Postman collection run in Docker | Pending verification |
+- BUILD SUCCESS.
+- Duration: 26.954 seconds.
+- Date: December 4, 2026.
 
 ### Contribution History
 
-| Date | Contribution | Commit | Test Result |
+| Date | Contribution | Commit | Result |
 |---|---|---|---|
-| 2026-12-04 | Auth and student management implementation, automated tests, Swagger and Docker integration | b24fbd2; actual contributor to be confirmed | 28/28 selected tests passed; deployment verified |
+| 2026-12-04 | Auth and student management, tests and Docker | b24fbd2 | 28/28 tests passed |
+
+Actual contributor must be confirmed.
 
 ### Blockers
 
-- No active startup blocker in the latest run.
-- Final Postman run, documentation review, formal OCL, UML and shared JWT coordination remain pending.
-- Rotate exposed development database credentials before sharing or committing configuration.
+- No reported active startup blocker.
+- Standalone final Postman evidence requires review.
+- Formal OCL and UML review remain pending.
 
 ### Next Steps
 
-1. Verify the complete Postman collection through the Dockerized Gateway.
-2. Review Auth documentation, formal OCL and UML/ERD against implementation.
-3. Coordinate JWT validation and student identity contracts with other services.
-4. Review shared configuration and secrets; confirm actual contributors before final submission.
-
----
+- Review Auth documentation and final API evidence.
+- Complete assigned UML and ERD components.
+- Review shared security configuration.
+- Confirm actual contributors.
 
 ## 6. Member 3 — Course Management
 
@@ -269,9 +224,10 @@ Selected test run: BUILD SUCCESS, 26.954 seconds (December 4, 2026).
 
 **Assigned Port:** 8082
 
-**Last Updated:** December 5, 2026
+**Last Updated:** December 7, 2026
 
-**Overall Status:** 🔵 Ready for Review — standalone implementation verified; cross-service integration pending
+**Status:** Core implementation and Enrollment integration
+verified; latest changes pending publication.
 
 ### Task Checklist
 
@@ -284,84 +240,94 @@ Selected test run: BUILD SUCCESS, 26.954 seconds (December 4, 2026).
 - [x] Implement course updates.
 - [x] Implement course deletion rules.
 - [x] Implement course listing.
-- [x] Implement course search and filtering, subject to approved scope.
-- [x] Implement course capacity management.
-- [x] Implement course availability checks.
-- [x] Implement course business rules.
+- [x] Implement search and filtering.
+- [x] Implement capacity management.
+- [x] Implement availability checks.
 - [x] Implement input validation.
 - [x] Implement global exception handling.
-- [x] Implement JWT validation and role authorization.
+- [x] Implement JWT validation.
+- [x] Implement role-based authorization.
 - [x] Configure Eureka registration.
 - [x] Prepare Swagger documentation.
-- [x] Prepare core Postman requests.
-- [ ] Review exported search/filter collection and sanitized environment before committing.
+- [x] Prepare Postman requests.
 - [x] Implement unit and integration tests.
 - [x] Create Dockerfile.
-- [ ] Coordinate the system Class Diagram.
-- [ ] Prepare course-related ERD components.
-- [x] Draft course-related OCL invariants and business-rule mapping.
-- [ ] Align formal operation contracts with final UML.
-- [ ] Enforce approved OCL constraints in the implementation.
-- [x] Document API contracts and database schema.
-- [ ] Review course functional requirements in the shared SRS.
-- [x] Verify integration through API Gateway.
-- [x] Implement internal seat reservation and release with pessimistic locking.
-- [x] Verify 44 selected automated tests.
-- [x] Build and run Course Service in Docker.
-- [x] Prepare service README, API and database documentation.
-- [ ] Coordinate Enrollment Service communication and seat reservation contracts.
-- [ ] Review and commit/push Course Service changes.
+- [x] Verify API Gateway integration.
+- [x] Implement internal seat reservation API.
+- [x] Implement internal seat release API.
+- [x] Implement persistent reservation records.
+- [x] Implement idempotent reservation.
+- [x] Implement idempotent release.
+- [x] Prevent concurrent overbooking.
+- [x] Protect reservation history.
+- [x] Prevent deletion of courses with reservation history.
+- [x] Configure internal API-key authentication.
+- [x] Integrate with Enrollment Service.
+- [x] Verify 64 selected automated tests.
+- [x] Verify latest Docker rebuild.
+- [x] Update Course API documentation draft.
+- [x] Update Course database documentation draft.
+- [x] Document Course business-rule constraints.
+- [ ] Review final Postman collection and environment.
+- [ ] Complete Course Swagger review.
+- [ ] Prepare Course ERD components.
+- [ ] Coordinate Class Diagram.
+- [ ] Complete formal OCL operation contracts.
+- [ ] Review final SRS requirements.
+- [ ] Publish latest reservation changes.
 
 ### Verified Testing Results
 
 | Test Suite | Tests | Failures | Errors | Skipped |
 |---|---:|---:|---:|---:|
-| CourseServiceTest | 20 | 0 | 0 | 0 |
+| CourseServiceTest | 21 | 0 | 0 | 0 |
 | CourseIntegrationTest | 12 | 0 | 0 | 0 |
 | CourseSearchIntegrationTest | 12 | 0 | 0 | 0 |
-| Total | 44 | 0 | 0 | 0 |
+| CourseReservationIntegrationTest | 19 | 0 | 0 | 0 |
+| Total | 64 | 0 | 0 | 0 |
 
-Selected test run: BUILD SUCCESS, 28.898 seconds (December 5, 2026).
+Latest selected test run:
 
-| Deployment Check | Result |
+- BUILD SUCCESS.
+- Duration: 56.444 seconds.
+- Date: December 7, 2026.
+
+### Deployment Verification
+
+| Check | Result |
 |---|---|
-| Docker image build | Passed — course-registration/course-service:0.0.1 |
-| Latest Docker rebuild | Passed — 21.0 seconds |
-| Latest Course container startup | Healthy — 25.4 seconds |
-| Database connection | Passed — PostgreSQL 18.7, course_db |
-| Integration database | Verified — course_test_db |
-| Eureka registration | HTTP 204; COURSE-SERVICE UP |
-| Direct Course health check | HTTP 200 — UP |
-| Gateway protected endpoint | Expected HTTP 401 without JWT |
-| Docker internal communication | HTTP 200 — UP |
-| Restart count | 0 at runtime verification |
-| Core Postman E2E | 18 requests; 25 assertions passed before final documentation changes |
-| Docker E2E and search/filter Postman checks | Completion reported; final exported collection and results pending review |
-| Swagger UI | Completion reported; final OpenAPI review pending |
-
-The 44 tests cover the three selected test classes, not a verified full Maven test suite.
+| Docker image build | Passed |
+| Latest Docker rebuild | 89.0 seconds |
+| Container startup and health | 57.1 seconds |
+| PostgreSQL connection | Verified |
+| Test database | course_test_db |
+| Health endpoint | UP |
+| Enrollment communication | Previously verified by E2E |
+| Course deletion rules | Tested |
+| Concurrent reservation protection | Tested |
 
 ### Contribution History
 
-| Date | Contribution | Commit | Test Result |
+| Date | Contribution | Commit | Result |
 |---|---|---|---|
-| 2026-12-05 | Course management, JWT authorization, search/filtering, seat capacity rules, automated tests, Docker and documentation | Pending commit; actual contributor to be confirmed | 44/44 selected tests passed; Docker healthy |
+| 2026-12-05 | Course management, JWT, search, tests and Docker | 5f91fb7 | Baseline verified |
+| 2026-12-07 | Internal reservation APIs, concurrency, idempotency and deletion protection | Pending | 64/64 tests passed |
+
+Actual contributors must be confirmed.
 
 ### Blockers
 
-- No active startup blocker in the latest run.
-- Enrollment integration, service-to-service authorization and reservation consistency remain pending.
-- Final UML/ERD and formal OCL operation contracts require team alignment.
-- Final collection export, shared configuration and contributor review remain pending.
+- No reported active startup blocker.
+- Final collection and secrets review remain pending.
+- Formal OCL and UML alignment remain pending.
+- Reservation history currently prevents hard deletion.
 
 ### Next Steps
 
-1. Review exported Postman collection and sanitized environment template.
-2. Review shared README, environment template and architecture/SRS references.
-3. Review secrets and commit/push the Course milestone to development.
-4. Coordinate Enrollment integration and final UML/ERD with the team.
-
----
+- Review final documentation.
+- Complete ERD and Class Diagram components.
+- Publish reservation implementation changes.
+- Support Grade Service and frontend integration.
 
 ## 7. Member 4 — Enrollment Management
 
@@ -371,61 +337,127 @@ The 44 tests cover the three selected test classes, not a verified full Maven te
 
 **Assigned Port:** 8083
 
-**Last Updated:** —
+**Last Updated:** December 7, 2026
 
-**Overall Status:** ⚫ Not Reported
+**Status:** Implementation and integration verified;
+latest changes pending publication.
 
 ### Task Checklist
 
-- [ ] Initialize Enrollment Service.
-- [ ] Configure PostgreSQL database.
-- [ ] Design enrollment entities.
-- [ ] Implement repositories.
-- [ ] Implement request and response DTOs.
-- [ ] Implement course registration.
-- [ ] Implement course withdrawal.
-- [ ] Implement enrollment listing.
-- [ ] Prevent duplicate enrollment.
-- [ ] Validate course capacity.
-- [ ] Validate approved enrollment eligibility rules.
-- [ ] Handle concurrent enrollment requests.
-- [ ] Configure OpenFeign.
-- [ ] Integrate with Auth Service.
-- [ ] Integrate with Course Service.
-- [ ] Implement input validation.
-- [ ] Implement global exception handling.
-- [ ] Implement JWT validation and role authorization.
-- [ ] Configure Eureka registration.
-- [ ] Prepare Swagger documentation.
-- [ ] Prepare Postman requests.
-- [ ] Implement unit and integration tests.
-- [ ] Create Dockerfile.
+- [x] Initialize Enrollment Service.
+- [x] Configure PostgreSQL database.
+- [x] Design enrollment entity.
+- [x] Implement EnrollmentStatus.
+- [x] Implement repository.
+- [x] Implement request and response DTOs.
+- [x] Implement entity mapper.
+- [x] Implement course enrollment.
+- [x] Implement course withdrawal.
+- [x] Implement enrollment retrieval.
+- [x] Prevent duplicate enrollment.
+- [x] Validate course capacity.
+- [x] Handle concurrent enrollment operations.
+- [x] Configure OpenFeign.
+- [x] Integrate with Auth Service.
+- [x] Integrate with Course Service.
+- [x] Implement input validation.
+- [x] Implement global exception handling.
+- [x] Implement JWT validation.
+- [x] Implement role authorization.
+- [x] Implement enrollment ownership validation.
+- [x] Implement stable reservation identifiers.
+- [x] Implement persistent retry states.
+- [x] Implement transaction management.
+- [x] Configure Eureka registration.
+- [x] Prepare Swagger documentation.
+- [x] Document seven REST API operations.
+- [x] Verify Swagger UI HTTP 200.
+- [x] Verify OpenAPI HTTP 200.
+- [x] Prepare Postman collection.
+- [x] Implement entity tests.
+- [x] Implement service tests.
+- [x] Implement integration tests.
+- [x] Create Dockerfile.
+- [x] Configure Docker Compose.
+- [x] Verify PostgreSQL connectivity.
+- [x] Verify 44 selected automated tests.
+- [x] Verify Docker container health.
+- [x] Verify previous Gateway end-to-end integration.
+- [x] Prepare Enrollment README.
+- [x] Prepare Enrollment API documentation.
+- [x] Prepare Enrollment database documentation.
+- [x] Document Enrollment business-rule constraints.
+- [ ] Review additional eligibility rules against SRS.
 - [ ] Prepare Sequence Diagram.
 - [ ] Prepare Activity Diagram.
-- [ ] Prepare enrollment-related ERD components.
-- [ ] Prepare enrollment-related Class Diagram components.
-- [ ] Define enrollment-related OCL constraints.
-- [ ] Enforce approved OCL constraints in the implementation.
-- [ ] Document functional requirements and API contracts.
-- [ ] Verify integration through API Gateway.
+- [ ] Prepare Enrollment ERD components.
+- [ ] Prepare Enrollment Class Diagram components.
+- [ ] Complete formal Enrollment OCL expressions.
+- [ ] Review final E2E rerun evidence.
+- [ ] Verify collection contains no secrets.
+- [ ] Publish latest implementation changes.
+
+### Verified Testing Results
+
+| Test Suite | Tests | Failures | Errors | Skipped |
+|---|---:|---:|---:|---:|
+| EnrollmentTest | 10 | 0 | 0 | 0 |
+| EnrollmentServiceTest | 18 | 0 | 0 | 0 |
+| EnrollmentIntegrationTest | 16 | 0 | 0 | 0 |
+| Total | 44 | 0 | 0 | 0 |
+
+Latest selected test run:
+
+- BUILD SUCCESS.
+- Duration: approximately 63 seconds.
+- Date: December 7, 2026.
+
+Integration tests use enrollment_test_db and mocked
+external service clients.
+
+### Deployment Verification
+
+| Check | Result |
+|---|---|
+| Production compilation | Passed |
+| Docker image build | Passed |
+| Latest Docker rebuild | 97.5 seconds |
+| Container startup and health | 67.6 seconds |
+| PostgreSQL connectivity | Verified |
+| Health endpoint | UP |
+| Swagger UI | HTTP 200 |
+| OpenAPI JSON | HTTP 200 |
+| Documented operations | 7 |
+| Previous E2E requests | 27 |
+| Previous E2E assertions | 65 passed |
 
 ### Contribution History
 
-| Date | Contribution | Commit | Test Result |
+| Date | Contribution | Commit | Result |
 |---|---|---|---|
-| — | — | — | — |
+| 2026-12-06 | Enrollment baseline implementation | f2be209 | Baseline |
+| 2026-12-07 | Auth/Course integration, transactions, security, testing and documentation | Pending | 44/44 automated tests; previous E2E passed |
 
-### Blockers
+Actual contributors must be confirmed.
 
-- Not reported.
+### Known Limitations
+
+- Failed operations may leave PENDING or WITHDRAWING records.
+- Recovery currently requires manual retry.
+- Pending enrollment cancellation is not implemented.
+- Automatic reconciliation is not implemented.
+- Transactions are local to each database.
 
 ### Next Steps
 
-- To be updated by Member 4.
+- Review final Postman evidence.
+- Complete documentation and secret checks.
+- Publish implementation changes.
+- Prepare Sequence Diagram and Activity Diagram.
+- Coordinate ERD and Class Diagram with the team.
+- Support Grade Service integration.
 
----
-
-## 8. Member 5 — Grades & AOP
+## 8. Member 5 — Grades and AOP
 
 **Name:** [Member Name]
 
@@ -433,9 +465,9 @@ The 44 tests cover the three selected test classes, not a verified full Maven te
 
 **Assigned Port:** 8084
 
-**Last Updated:** —
+**Last Updated:** Not reported
 
-**Overall Status:** ⚫ Not Reported
+**Status:** Pending implementation report.
 
 ### Task Checklist
 
@@ -447,46 +479,43 @@ The 44 tests cover the three selected test classes, not a verified full Maven te
 - [ ] Implement grade assignment.
 - [ ] Implement grade updates.
 - [ ] Implement student grade retrieval.
-- [ ] Implement GPA calculation, subject to approved scope.
+- [ ] Implement GPA calculation if approved.
 - [ ] Validate grade ranges.
-- [ ] Verify student enrollment before assigning grades.
-- [ ] Configure required inter-service communication.
+- [ ] Verify confirmed enrollment.
+- [ ] Configure inter-service communication.
 - [ ] Implement input validation.
 - [ ] Implement global exception handling.
-- [ ] Implement JWT validation and role authorization.
+- [ ] Implement JWT validation.
+- [ ] Implement role authorization.
 - [ ] Configure Eureka registration.
 - [ ] Implement Logging Aspect.
 - [ ] Implement Execution Time Aspect using @Around.
-- [ ] Document AOP pointcuts and advice types.
-- [ ] Verify AOP execution logs.
+- [ ] Document AOP pointcuts and advice.
+- [ ] Verify AOP execution.
 - [ ] Prepare Swagger documentation.
 - [ ] Prepare Postman requests.
 - [ ] Implement unit and integration tests.
 - [ ] Create Dockerfile.
-- [ ] Prepare grade-related ERD components.
-- [ ] Prepare grade-related Class Diagram components.
-- [ ] Define grade-related OCL constraints.
-- [ ] Enforce approved OCL constraints in the implementation.
-- [ ] Document functional requirements and API contracts.
+- [ ] Prepare Grade ERD components.
+- [ ] Prepare Grade Class Diagram components.
+- [ ] Define Grade OCL constraints.
+- [ ] Enforce approved Grade constraints.
+- [ ] Document functional requirements.
 - [ ] Verify integration through API Gateway.
 
 ### Contribution History
 
-| Date | Contribution | Commit | Test Result |
-|---|---|---|---|
-| — | — | — | — |
+Not reported.
 
 ### Blockers
 
-- Not reported.
+Not reported.
 
 ### Next Steps
 
-- To be updated by Member 5.
+To be confirmed by the assigned member.
 
----
-
-## 9. Member 6 — Frontend & Documentation
+## 9. Member 6 — Frontend and Documentation
 
 **Name:** [Member Name]
 
@@ -494,26 +523,26 @@ The 44 tests cover the three selected test classes, not a verified full Maven te
 
 **Assigned Port:** 5173
 
-**Last Updated:** —
+**Last Updated:** Not reported
 
-**Overall Status:** ⚫ Not Reported
+**Status:** Pending implementation report.
 
 ### Task Checklist
 
-- [ ] Initialize React and Vite application.
-- [ ] Establish frontend folder structure.
+- [ ] Initialize React and Vite.
+- [ ] Establish frontend structure.
 - [ ] Implement responsive layout.
 - [ ] Implement login page.
 - [ ] Implement registration page.
 - [ ] Implement Student Dashboard.
 - [ ] Implement Admin Dashboard.
 - [ ] Implement student profile pages.
-- [ ] Implement course listing pages.
-- [ ] Implement course management pages.
+- [ ] Implement course listing.
+- [ ] Implement course management.
 - [ ] Implement enrollment pages.
-- [ ] Implement grade management pages.
+- [ ] Implement grade management.
 - [ ] Implement student grades page.
-- [ ] Implement GPA display, subject to approved scope.
+- [ ] Implement GPA display if approved.
 - [ ] Implement JWT authentication handling.
 - [ ] Implement protected routes.
 - [ ] Implement role-based navigation.
@@ -521,46 +550,42 @@ The 44 tests cover the three selected test classes, not a verified full Maven te
 - [ ] Implement loading states.
 - [ ] Implement error handling.
 - [ ] Test frontend functionality.
-- [ ] Verify frontend and backend integration.
-- [ ] Coordinate Software Requirements Specification.
+- [ ] Verify frontend/backend integration.
+- [ ] Coordinate SRS.
 - [ ] Collect and review UML diagrams.
 - [ ] Coordinate final ERD.
-- [ ] Collect at least five approved OCL constraints.
-- [ ] Document OCL enforcement locations.
+- [ ] Collect approved OCL constraints.
+- [ ] Document OCL enforcement.
 - [ ] Prepare final project report.
-- [ ] Collect individual member contributions.
+- [ ] Collect member contributions.
 - [ ] Prepare project cover sheet.
 - [ ] Review final documentation consistency.
 
 ### Contribution History
 
-| Date | Contribution | Commit | Test Result |
-|---|---|---|---|
-| — | — | — | — |
+Not reported.
 
 ### Blockers
 
-- Not reported.
+Not reported.
 
 ### Next Steps
 
-- To be updated by Member 6.
-
----
+To be confirmed by the assigned member.
 
 ## 10. Service Status
 
-| Service | Port | Status |
+| Component | Port | Current Status |
 |---|---:|---|
-| Discovery Server | 8761 | 🟢 Verified locally and in Docker |
-| API Gateway | 8090 | 🟢 Infrastructure verified locally and in Docker |
-| Auth Service | 8081 | 🟢 Core implementation and Docker deployment verified (0.0.1); final API collection review pending |
-| Course Service | 8082 | 🟢 Core implementation, search and Docker verified (0.0.1); integration pending |
-| Enrollment Service | 8083 | ⚫ Not Reported |
-| Grade Service | 8084 | ⚫ Not Reported |
-| React Frontend | 5173 | ⚫ Not Reported |
-| PostgreSQL | 5432 | 🟢 Auth and Course development and test databases verified; remaining services pending |
-| Docker Compose | — | 🟢 Eureka, Gateway, Auth and Course healthy using base file and service overlays; complete system pending |
+| Discovery Server | 8761 | Verified locally and in Docker |
+| API Gateway | 8090 | Verified locally and in Docker |
+| Auth Service | 8081 | Core implementation and deployment verified |
+| Course Service | 8082 | Core and reservation integration verified |
+| Enrollment Service | 8083 | Implementation and integration verified |
+| Grade Service | 8084 | Not reported |
+| React Frontend | 5173 | Not reported |
+| PostgreSQL | 5432 | Auth, Course and Enrollment databases verified |
+| Docker Compose | — | Five implemented containers verified |
 
 ## 11. Technology Baseline
 
@@ -577,92 +602,102 @@ The 44 tests cover the three selected test classes, not a verified full Maven te
 | Docker Compose | 5.5.1 |
 | Git | 2.49.0 |
 
-Infrastructure Maven Wrapper: 3.3.4 (Maven 3.10.1). Docker Java runtime: Eclipse Temurin 25.0.5.1+2. Docker Engine 29.9.3 and Compose 5.7.0 were tested locally; team adoption is pending.
+Infrastructure Maven Wrapper: 3.3.4.
 
-These versions represent the recorded team baseline. Each member must verify their local environment and service builds.
+Docker Engine 29.9.3 and Compose 5.7.0 were also tested
+locally. Team-wide adoption remains pending.
 
-## 12. Project Deliverables Tracker
+## 12. Consolidated Testing Results
+
+| Service | Tests | Failures | Errors | Skipped |
+|---|---:|---:|---:|---:|
+| Auth | 28 | 0 | 0 | 0 |
+| Course | 64 | 0 | 0 | 0 |
+| Enrollment | 44 | 0 | 0 | 0 |
+| Total | 136 | 0 | 0 | 0 |
+
+Previous verified Enrollment end-to-end testing:
+
+| Metric | Result |
+|---|---:|
+| Requests | 27 |
+| Successful assertions | 65 |
+| Failed assertions | 0 |
+| Execution errors | 0 |
+
+Automated tests and Postman assertions are distinct
+verification metrics.
+
+The final E2E rerun was reported completed, but its
+detailed results remain pending review.
+
+## 13. Deliverables Tracker
 
 | Deliverable | Owner | Status |
 |---|---|---|
-| Software Requirements Specification | Member 6 + Team | Draft |
+| SRS | Member 6 + Team | Draft |
 | Architecture Diagram | Member 1 | Pending |
 | Use Case Diagram | Member 2 | Pending review |
 | Use Case Descriptions | Member 2 | Pending review |
-| Class Diagram | Member 3 + Team | Not Reported |
-| Sequence Diagram | Member 4 | Not Reported |
-| Activity Diagram | Member 4 | Not Reported |
-| ERD | Member 6 + Backend Members | Not Reported |
-| OCL Constraints | Backend Members | Auth and Course business-rule mapping prepared; Course invariants drafted; formal operation contracts and remaining services pending |
-| API & Security Standards | Member 1 + Member 2 | Draft |
-| Swagger Documentation | Backend Members | Auth and Course prepared; final review and remaining services pending |
-| Postman Collection | Member 1 + Backend Members | Auth and Course core collections prepared; final exports and remaining services pending |
-| Dockerfiles | Backend Members | Eureka, Gateway, Auth and Course verified; remaining business services pending |
-| Docker Compose | Member 1 | Infrastructure, Auth and Course overlays verified; complete configuration pending |
-| AOP Implementation | Member 5 | Not Reported |
+| Class Diagram | Member 3 + Team | Pending |
+| Sequence Diagram | Member 4 | Pending |
+| Activity Diagram | Member 4 | Pending |
+| ERD | Member 6 + Backend Members | Pending |
+| OCL Constraints | Backend Members | Business-rule mapping prepared; formal review pending |
+| API Standards | Members 1 and 2 | Draft |
+| Auth Swagger | Backend Members | Prepared |
+| Course Swagger | Backend Members | Prepared; review pending |
+| Enrollment Swagger | Backend Members | Seven operations verified |
+| Grade Swagger | Backend Members | Pending |
+| Postman Collections | Backend Members | Auth, Course and Enrollment prepared |
+| Dockerfiles | Backend Members | Five implemented services verified |
+| Docker Compose | Member 1 | Five-service deployment verified |
+| AOP | Member 5 | Pending |
 | Final Report | Member 6 + Team | Pending |
-| Member Contributions | All Members | In Progress |
-| Final Integration Testing | Member 1 + Team | Auth and Course selected integration tests passed; complete system testing pending |
+| Individual Contributions | All Members | In progress |
+| Final Integration Testing | Member 1 + Team | Partial backend integration verified |
 
-## 13. Shared Documentation
+## 14. Shared Documentation
 
-- README.md — Project overview and startup instructions.
+- README.md
+- docs/DEVELOPMENT_GUIDE.md
+- docs/API_STANDARDS.md
+- docs/requirements/SRS.md
+- docs/architecture/ARCHITECTURE.md
+- docs/OCL_CONSTRAINTS.md
+- docs/PROGRESS.md
+- backend/auth-service/README.md
+- backend/course-service/README.md
+- backend/enrollment-service/README.md
+- docs/api/AUTH_API.md
+- docs/api/COURSE_API.md
+- docs/api/ENROLLMENT_API.md
+- docs/database/AUTH_DATABASE.md
+- docs/database/COURSE_DATABASE.md
+- docs/database/ENROLLMENT_DATABASE.md
+- docs/api/postman/
 
-- docs/DEVELOPMENT_GUIDE.md — Development environment and team workflow.
-
-- docs/API_STANDARDS.md — Proposed API and security conventions.
-
-- docs/requirements/SRS.md — Software Requirements Specification.
-
-- docs/architecture/ARCHITECTURE.md — Architecture documentation.
-
-- docs/PROGRESS.md — Team progress and contribution tracking.
-
-- backend/auth-service/README.md — Auth Service documentation (review pending).
-
-- docs/api/AUTH_API.md — Auth API contract (review pending).
-
-- docs/database/AUTH_DATABASE.md — Auth database documentation (review pending).
-
-- backend/course-service/README.md — Course Service documentation.
-
-- docs/api/COURSE_API.md — Course API contract.
-
-- docs/database/COURSE_DATABASE.md — Course database documentation.
-
-- docs/OCL_CONSTRAINTS.md — Auth and Course business-rule traceability and planned formal OCL review.
-
-- docs/api/postman/ — API testing collection and sanitized environment template.
-
-## 14. Progress Update Rules
+## 15. Progress Update Rules
 
 Every team member must:
 
-1. Update their own section after completing a task.
-
-2. Mark a task as completed only after verifying its implementation.
-
-3. Record the date and Git commit ID.
-
-4. Record relevant testing results.
-
+1. Update their assigned section after completing work.
+2. Mark a task completed only after verification.
+3. Record dates and commit identifiers.
+4. Record relevant test results.
 5. Report blockers and dependencies.
+6. Update next steps.
+7. Coordinate shared documentation changes.
+8. Avoid overwriting another member's work.
+9. Never include passwords, tokens or secrets.
+10. Confirm actual individual contributions.
 
-6. Update their next steps.
+An unchecked task does not necessarily mean that work
+has not started.
 
-7. Pull the latest development branch before editing.
+Unreported work must not be marked complete without evidence.
 
-8. Avoid modifying other members' sections without coordination.
-
-9. Never include credentials, tokens, or secrets.
-
-10. Commit their own work and progress updates.
-
-An unchecked task does not necessarily mean work has not started. Members must report their actual status.
-
-## 15. Progress Update Template
-
-Use the following information when recording a new contribution:
+## 16. Progress Update Template
 
 **Date:** YYYY-MM-DD
 
@@ -672,37 +707,35 @@ Use the following information when recording a new contribution:
 
 **Status:** [Done / In Progress / Blocked / Ready for Review]
 
-**Description:** [Summary of the work]
+**Description:** [Summary]
 
 **Commit ID:** [Git commit hash]
 
-**Testing:** [Test performed and result]
+**Testing:** [Verified test results]
 
 **Blockers:** [None or description]
 
-**Next Steps:** [Upcoming work]
+**Next Steps:** [Remaining work]
 
-## 16. Final Completion Criteria
+## 17. Final Completion Criteria
 
-The project is ready for final delivery when:
-
-- [ ] All four business microservices are implemented.
+- [ ] All four business microservices implemented.
 - [ ] All required services register with Eureka.
-- [ ] API Gateway routes successfully to business services.
-- [ ] Load balancing is verified.
-- [ ] Authentication and authorization are verified.
-- [ ] Business rules are enforced.
-- [ ] Required OCL constraints are documented and enforced.
-- [ ] At least two AOP aspects are implemented and verified.
-- [ ] Frontend is fully integrated.
-- [ ] Swagger documentation is complete.
-- [ ] Postman collection is complete.
-- [ ] Docker Compose starts the complete system.
-- [ ] Required UML diagrams and ERD are complete.
-- [ ] Final SRS and report are complete.
-- [ ] Individual contributions are documented.
+- [ ] All business routes verified through Gateway.
+- [ ] Multi-instance load balancing verified.
+- [ ] Complete authentication and authorization verified.
+- [ ] All approved business rules enforced.
+- [ ] Required OCL constraints formally reviewed.
+- [ ] At least two AOP aspects implemented and verified.
+- [ ] Frontend fully integrated.
+- [ ] Complete Swagger documentation.
+- [ ] Complete sanitized Postman collection.
+- [ ] Complete Docker Compose deployment.
+- [ ] Required UML diagrams and ERD completed.
+- [ ] Final SRS and report completed.
+- [ ] Individual contributions confirmed.
 - [ ] All team members understand the complete system.
-- [ ] Final reviewed milestone is merged into main.
+- [ ] Final reviewed milestone merged into main.
 
 ---
 
@@ -712,4 +745,6 @@ The project is ready for final delivery when:
 
 **Progress Coordinator:** Member 1
 
-**Update Note:** Auth and Course progress is recorded by service responsibility, not as proof of individual authorship. Confirm contributor names and commit IDs before final submission. Other members’ unreported statuses have been preserved.
+**Update Note:** Implementation progress is recorded by
+service responsibility. Actual authorship, contributor
+names and final commit identifiers must be confirmed.

@@ -1,55 +1,113 @@
 $ErrorActionPreference = "Stop"
 
-$originalLocation = Get-Location
+$projectRoot = $PSScriptRoot
 
-try {
+$courseServicePath = Join-Path `
+    $projectRoot `
+    "backend\course-service"
 
-    Set-Location (
-        Join-Path $PSScriptRoot "backend\course-service"
-    )
+$exitCode = 1
 
-    $env:DB_USERNAME = "course_user"
+$originalEnvironment = @{}
 
-    $securePassword = Read-Host `
-        "Enter course_user database password" `
-        -AsSecureString
+$environmentNames = @(
+    "DB_URL",
+    "DB_USERNAME",
+    "DB_PASSWORD",
+    "JWT_SECRET",
+    "INTERNAL_API_KEY"
+)
 
-    $credential = [System.Management.Automation.PSCredential]::new(
-        $env:DB_USERNAME,
+foreach ($name in $environmentNames) {
+    $originalEnvironment[$name] =
+        [Environment]::GetEnvironmentVariable(
+            $name,
+            "Process"
+        )
+}
+
+Write-Host ""
+Write-Host "========================================"
+Write-Host " COURSE SERVICE AUTOMATED TESTS"
+Write-Host "========================================"
+Write-Host ""
+
+$securePassword = Read-Host `
+    "Enter course_user database password" `
+    -AsSecureString
+
+$credential = New-Object `
+    System.Management.Automation.PSCredential(
+        "course_user",
         $securePassword
     )
 
-    $env:DB_PASSWORD = $credential.GetNetworkCredential().Password
+try {
 
-    $env:DB_URL = "jdbc:postgresql://localhost:5432/course_test_db"
+    $env:DB_URL = `
+        "jdbc:postgresql://localhost:5432/course_test_db"
 
-    Write-Host ""
-    Write-Host "========================================"
-    Write-Host " Running Course Service Tests"
-    Write-Host "========================================"
-    Write-Host ""
+    $env:DB_USERNAME = "course_user"
 
-    & .\mvnw.cmd test `
-        "-Dtest=CourseServiceTest,CourseIntegrationTest,CourseSearchIntegrationTest" `
-        "-Djunit.jupiter.execution.parallel.enabled=false"
+    $env:DB_PASSWORD = `
+        $credential.GetNetworkCredential().Password
 
-    if ($LASTEXITCODE -ne 0) {
+    $bytes = New-Object byte[] 32
 
-        throw "Course Service tests failed."
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+
+    try {
+        $rng.GetBytes($bytes)
+    }
+    finally {
+        $rng.Dispose()
     }
 
+    $env:JWT_SECRET = `
+        [Convert]::ToBase64String($bytes)
+
+    $env:INTERNAL_API_KEY = `
+        "course-regression-test-key-only"
+
+    Set-Location $courseServicePath
+
+    & .\mvnw.cmd clean test `
+        "-Dtest=CourseServiceTest,CourseIntegrationTest,CourseSearchIntegrationTest,CourseReservationIntegrationTest" `
+        "-Djunit.jupiter.execution.parallel.enabled=false"
+
+    $exitCode = $LASTEXITCODE
+
     Write-Host ""
-    Write-Host "========================================" -ForegroundColor Green
-    Write-Host " ALL COURSE SERVICE TESTS PASSED" -ForegroundColor Green
-    Write-Host "========================================" -ForegroundColor Green
 
-} finally {
+    Write-Host "========================================"
 
-    Remove-Item Env:DB_PASSWORD -ErrorAction SilentlyContinue
+    if ($exitCode -eq 0) {
 
-    Remove-Item Env:DB_USERNAME -ErrorAction SilentlyContinue
+        Write-Host " ALL COURSE SERVICE TESTS PASSED" `
+            -ForegroundColor Green
 
-    Remove-Item Env:DB_URL -ErrorAction SilentlyContinue
+    }
+    else {
 
-    Set-Location $originalLocation
+        Write-Host " COURSE SERVICE TESTS FAILED" `
+            -ForegroundColor Red
+    }
+
+    Write-Host "========================================"
+
 }
+finally {
+
+    foreach ($name in $environmentNames) {
+
+        [Environment]::SetEnvironmentVariable(
+            $name,
+            $originalEnvironment[$name],
+            "Process"
+        )
+    }
+
+    Set-Location $projectRoot
+}
+
+exit $exitCode
