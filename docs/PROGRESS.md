@@ -30,9 +30,9 @@ be confirmed before final submission.
 | Auth Service | Implemented and tested |
 | Course Service | Implemented and tested |
 | Enrollment Service | Implemented and tested |
-| Grade Service | Not reported |
+| Grade Service | Implemented and verified |
 | Frontend | Not reported |
-| AOP | Pending |
+| AOP | Implemented and verified |
 | Final UML and ERD | Pending |
 | Full-system integration | Pending |
 
@@ -124,7 +124,7 @@ December 7, 2026:
 
 ### Blockers and Remaining Work
 
-- Grade Service and frontend integration remain pending.
+- Grade Service is implemented. Frontend integration remains pending.
 - Multi-instance load distribution remains unverified.
 - Final cross-machine deployment remains unverified.
 - Latest integration changes require secrets review
@@ -582,7 +582,7 @@ To be confirmed by the assigned member.
 | Auth Service | 8081 | Core implementation and deployment verified |
 | Course Service | 8082 | Core and reservation integration verified |
 | Enrollment Service | 8083 | Implementation and integration verified |
-| Grade Service | 8084 | Not reported |
+| Grade Service | 8084 | Implementation and deployment verified |
 | React Frontend | 5173 | Not reported |
 | PostgreSQL | 5432 | Auth, Course and Enrollment databases verified |
 | Docker Compose | — | Five implemented containers verified |
@@ -614,7 +614,8 @@ locally. Team-wide adoption remains pending.
 | Auth | 28 | 0 | 0 | 0 |
 | Course | 64 | 0 | 0 | 0 |
 | Enrollment | 44 | 0 | 0 | 0 |
-| Total | 136 | 0 | 0 | 0 |
+| Grade | 52 | 0 | 0 | 0 |
+| Total | 188 | 0 | 0 | 0 |
 
 Previous verified Enrollment end-to-end testing:
 
@@ -648,11 +649,11 @@ detailed results remain pending review.
 | Auth Swagger | Backend Members | Prepared |
 | Course Swagger | Backend Members | Prepared; review pending |
 | Enrollment Swagger | Backend Members | Seven operations verified |
-| Grade Swagger | Backend Members | Pending |
+| Grade Swagger | Backend Members | Eight operations verified |
 | Postman Collections | Backend Members | Auth, Course and Enrollment prepared |
 | Dockerfiles | Backend Members | Five implemented services verified |
 | Docker Compose | Member 1 | Five-service deployment verified |
-| AOP | Member 5 | Pending |
+| AOP | Member 5 | Implemented and verified |
 | Final Report | Member 6 + Team | Pending |
 | Individual Contributions | All Members | In progress |
 | Final Integration Testing | Member 1 + Team | Partial backend integration verified |
@@ -719,14 +720,14 @@ Unreported work must not be marked complete without evidence.
 
 ## 17. Final Completion Criteria
 
-- [ ] All four business microservices implemented.
+- [x] All four business microservices implemented.
 - [ ] All required services register with Eureka.
 - [ ] All business routes verified through Gateway.
 - [ ] Multi-instance load balancing verified.
 - [ ] Complete authentication and authorization verified.
 - [ ] All approved business rules enforced.
 - [ ] Required OCL constraints formally reviewed.
-- [ ] At least two AOP aspects implemented and verified.
+- [x] At least two AOP aspects implemented and verified.
 - [ ] Frontend fully integrated.
 - [ ] Complete Swagger documentation.
 - [ ] Complete sanitized Postman collection.
@@ -748,3 +749,77 @@ Unreported work must not be marked complete without evidence.
 **Update Note:** Implementation progress is recorded by
 service responsibility. Actual authorship, contributor
 names and final commit identifiers must be confirmed.
+
+## Grade Service and AOP Verified Progress
+
+Date: December 7, 2026.
+
+- [x] Initialize Grade Service.
+- [x] Configure PostgreSQL databases.
+- [x] Implement Grade entity and repository.
+- [x] Implement DTOs and mapper.
+- [x] Implement eight REST operations.
+- [x] Validate grade scores.
+- [x] Prevent duplicate grades.
+- [x] Verify confirmed enrollment.
+- [x] Implement OpenFeign clients.
+- [x] Implement JWT authentication.
+- [x] Implement role-based authorization.
+- [x] Validate student ownership.
+- [x] Implement exception handling.
+- [x] Verify Swagger operations.
+- [x] Implement LoggingAspect.
+- [x] Implement ExecutionTimeAspect.
+- [x] Verify both aspects in integration tests.
+- [x] Verify both aspects in Docker.
+- [x] Pass 52 Grade automated tests.
+- [x] Build and deploy Grade Docker container.
+- [x] Verify Eureka registration.
+- [x] Execute Grade E2E collection.
+- [x] Prepare Grade documentation.
+- [x] Prepare AOP documentation.
+- [ ] Complete final secrets review.
+- [ ] Publish Grade changes.
+- [ ] Complete ERD and UML diagrams.
+- [ ] Complete formal OCL review.
+- [ ] Confirm individual contributions.
+
+### Automated Tests
+
+| Service | Passed |
+|---|---:|
+| Auth | 28 |
+| Course | 64 |
+| Enrollment | 44 |
+| Grade | 52 |
+| Total | 188 |
+
+Failures: 0. Errors: 0. Skipped: 0.
+
+Latest Grade regression duration: 28.125 seconds.
+
+### End-to-End Testing
+
+- Requests: 28.
+- Assertions: 52.
+- Execution errors: 0.
+- Duration: 16.817 seconds.
+- Average response time: 508 ms.
+
+Complete assertion breakdown remains subject to evidence review.
+
+### Deployment
+
+Six backend containers reported healthy.
+Grade Service is registered in Eureka as UP.
+
+### Remaining Work
+
+- Frontend integration.
+- ERD and UML diagrams.
+- Formal OCL review.
+- Multi-instance load distribution.
+- Complete system acceptance testing.
+- Final report and release.
+
+Actual individual contributions must be confirmed.

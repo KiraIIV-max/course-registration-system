@@ -1,0 +1,61 @@
+services:
+
+  grade-service:
+
+    build:
+      context: ./backend/grade-service
+      dockerfile: Dockerfile
+
+    image: course-registration/grade-service:0.0.1
+
+    container_name: grade-service
+
+    ports:
+      - "127.0.0.1:8084:8084"
+
+    environment:
+
+      DB_URL: jdbc:postgresql://host.docker.internal:5432/grade_db
+
+      DB_USERNAME: ${GRADE_DB_USERNAME:?GRADE_DB_USERNAME is required}
+
+      DB_PASSWORD: ${GRADE_DB_PASSWORD:?GRADE_DB_PASSWORD is required}
+
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+
+      EUREKA_URL: http://discovery-server:8761/eureka/
+
+      EUREKA_INSTANCE_HOSTNAME: grade-service
+
+    depends_on:
+
+      discovery-server:
+        condition: service_healthy
+
+      auth-service:
+        condition: service_healthy
+
+      enrollment-service:
+        condition: service_healthy
+
+    healthcheck:
+
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - http://localhost:8084/actuator/health
+
+      interval: 10s
+
+      timeout: 5s
+
+      retries: 5
+
+      start_period: 40s
+
+    networks:
+
+      - course-registration-network
+
+    restart: unless-stopped

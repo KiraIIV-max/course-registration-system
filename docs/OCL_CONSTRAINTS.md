@@ -1,4 +1,4 @@
-﻿# Course Registration System - OCL Constraints
+# Course Registration System - OCL Constraints
 
 ## 1. Introduction
 
@@ -720,7 +720,8 @@ Implementation:
 | Auth Service | 28 | 0 | 0 | 0 |
 | Course Service | 64 | 0 | 0 | 0 |
 | Enrollment Service | 44 | 0 | 0 | 0 |
-| Total | 136 | 0 | 0 | 0 |
+| Grade Service | 52 | 0 | 0 | 0 |
+| Total | 188 | 0 | 0 | 0 |
 
 These results represent the selected automated test suites.
 
@@ -769,7 +770,7 @@ in the current implementation.
 
 ## 12. Remaining Constraints
 
-Grade Service constraints remain pending implementation
+Grade Service constraints have been implemented
 and team review.
 
 Expected constraint areas include:
@@ -789,3 +790,95 @@ Expected constraint areas include:
 - [Auth API](api/AUTH_API.md)
 - [Auth Database](database/AUTH_DATABASE.md)
 - [Architecture](architecture/ARCHITECTURE.md)
+
+## Grade Service Constraints
+
+Formal expressions require alignment with the final UML model.
+
+### GRADE-01: Valid Score
+
+Type: Invariant.
+
+```ocl
+context Grade
+inv ValidScore:
+    self.score >= 0 and self.score <= 100
+```
+
+Enforced by request validation, GradeService, Grade and database CHECK.
+
+### GRADE-02: Unique Grade per Enrollment
+
+Type: Invariant.
+
+```ocl
+context Grade
+inv UniqueEnrollmentGrade:
+    Grade.allInstances()->isUnique(g | g.enrollmentId)
+```
+
+Enforced by repository checks and database UNIQUE constraint.
+
+### GRADE-03: Positive Identifiers
+
+Type: Invariant.
+
+```ocl
+context Grade
+inv PositiveIdentifiers:
+    self.enrollmentId > 0 and
+    self.studentId > 0 and
+    self.courseId > 0
+```
+
+Enforced by entity construction and service validation.
+
+### GRADE-04: Confirmed Enrollment
+
+Type: Precondition.
+
+Grade creation requires an enrollment with ENROLLED status.
+
+Enforced by EnrollmentClient and GradeService.
+
+### GRADE-05: Administrator Authorization
+
+Type: Precondition.
+
+Only ADMIN users can create, update or delete grades.
+
+Enforced by Spring Security and GradeService.
+
+### GRADE-06: Student Ownership
+
+Type: Precondition.
+
+Students may retrieve only their own academic grades.
+
+Enforced by AuthClient and ownership validation.
+
+### GRADE-07: Preserve References
+
+Type: Postcondition.
+
+Updating a score preserves enrollmentId, studentId and courseId.
+
+### GRADE-08: Successful Creation
+
+Type: Postcondition.
+
+The grade exists and its identifiers match the verified enrollment.
+
+### GRADE-09: Successful Deletion
+
+Type: Postcondition.
+
+The grade no longer exists. Associated resources are not deleted.
+
+### Verification
+
+All 52 selected Grade Service automated tests passed.
+The total verified backend test count is 188.
+
+The formal OCL expressions are drafts, not OCL engine results.
+Confirmed enrollment is validated at grade creation time.

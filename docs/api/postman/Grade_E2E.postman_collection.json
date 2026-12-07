@@ -1,0 +1,1015 @@
+{
+  "info": {
+    "name": "Grade Service - End-to-End Testing",
+    "description": "End-to-end testing through API Gateway covering Auth, Course, Enrollment and Grade services.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8090"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@university.com"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "otherStudentToken",
+      "value": ""
+    },
+    {
+      "key": "studentEmail",
+      "value": ""
+    },
+    {
+      "key": "studentNumber",
+      "value": ""
+    },
+    {
+      "key": "otherStudentEmail",
+      "value": ""
+    },
+    {
+      "key": "otherStudentNumber",
+      "value": ""
+    },
+    {
+      "key": "studentPassword",
+      "value": ""
+    },
+    {
+      "key": "studentId",
+      "value": ""
+    },
+    {
+      "key": "otherStudentId",
+      "value": ""
+    },
+    {
+      "key": "courseId",
+      "value": ""
+    },
+    {
+      "key": "courseCode",
+      "value": ""
+    },
+    {
+      "key": "enrollmentId",
+      "value": ""
+    },
+    {
+      "key": "gradeId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Admin Login",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const runId = Date.now().toString(36);",
+              "const suffix = Math.random().toString(36).substring(2, 8);",
+              "const uniqueId = runId + suffix;",
+              "pm.collectionVariables.set('studentEmail', 'grade.student.' + uniqueId + '@example.com');",
+              "pm.collectionVariables.set('otherStudentEmail', 'grade.other.' + uniqueId + '@example.com');",
+              "pm.collectionVariables.set('studentNumber', 'GS' + uniqueId);",
+              "pm.collectionVariables.set('otherStudentNumber', 'GO' + uniqueId);",
+              "pm.collectionVariables.set('studentPassword', 'Test@' + uniqueId + '9');",
+              "pm.collectionVariables.set('courseCode', 'GR' + uniqueId.toUpperCase());",
+              "['adminToken','studentToken','otherStudentToken','studentId','otherStudentId','courseId','enrollmentId','gradeId'].forEach(key => pm.collectionVariables.unset(key));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Admin login returns 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "const token = data.accessToken || data.token;",
+              "pm.test('Admin JWT exists', function () {",
+              "    pm.expect(token).to.be.a('string').and.not.empty;",
+              "});",
+              "if (pm.response.code === 200 && token) {",
+              "    pm.collectionVariables.set('adminToken', token);",
+              "} else {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "02 - Register Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Student registered successfully', function () {",
+              "    pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\",\n  \"studentNumber\": \"{{studentNumber}}\",\n  \"fullName\": \"Grade Test Student\",\n  \"department\": \"IS\",\n  \"academicLevel\": 3\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "03 - Student Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Student login returns 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "const token = data.accessToken || data.token;",
+              "pm.test('Student JWT exists', function () {",
+              "    pm.expect(token).to.be.a('string').and.not.empty;",
+              "});",
+              "if (pm.response.code === 200 && token) {",
+              "    pm.collectionVariables.set('studentToken', token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "04 - Get Student Profile",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Student profile retrieved', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('Student profile ID exists', function () {",
+              "    pm.expect(data.id).to.be.a('number');",
+              "});",
+              "if (pm.response.code === 200 && data.id) {",
+              "    pm.collectionVariables.set('studentId', data.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/students/me"
+      }
+    },
+    {
+      "name": "05 - Register Other Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Other student registered', function () {",
+              "    pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{otherStudentEmail}}\",\n  \"password\": \"{{studentPassword}}\",\n  \"studentNumber\": \"{{otherStudentNumber}}\",\n  \"fullName\": \"Other Grade Student\",\n  \"department\": \"CS\",\n  \"academicLevel\": 3\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "06 - Other Student Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Other student login successful', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "const token = data.accessToken || data.token;",
+              "pm.test('Other student JWT exists', function () {",
+              "    pm.expect(token).to.be.a('string').and.not.empty;",
+              "});",
+              "if (pm.response.code === 200 && token) {",
+              "    pm.collectionVariables.set('otherStudentToken', token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{otherStudentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "07 - Get Other Student Profile",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Other student profile retrieved', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('Students have different IDs', function () {",
+              "    pm.expect(data.id).to.not.eql(Number(pm.collectionVariables.get('studentId')));",
+              "});",
+              "if (pm.response.code === 200 && data.id) {",
+              "    pm.collectionVariables.set('otherStudentId', data.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherStudentToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/students/me"
+      }
+    },
+    {
+      "name": "08 - Create Course",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Course created successfully', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('Course ID exists', function () {",
+              "    pm.expect(data.id).to.be.a('number');",
+              "});",
+              "if (pm.response.code === 201 && data.id) {",
+              "    pm.collectionVariables.set('courseId', data.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"courseCode\": \"{{courseCode}}\",\n  \"title\": \"Grade E2E Test Course\",\n  \"description\": \"Course created for grade integration testing\",\n  \"creditHours\": 3,\n  \"capacity\": 5,\n  \"instructorName\": \"Test Instructor\",\n  \"semester\": \"Fall 2026\"\n}"
+        },
+        "url": "{{baseUrl}}/api/courses"
+      }
+    },
+    {
+      "name": "09 - Enroll Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Enrollment successful', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('Enrollment status is ENROLLED', function () {",
+              "    pm.expect(data.status).to.eql('ENROLLED');",
+              "});",
+              "pm.test('Enrollment belongs to correct student', function () {",
+              "    pm.expect(data.studentId).to.eql(Number(pm.collectionVariables.get('studentId')));",
+              "});",
+              "if (pm.response.code === 200 && data.id) {",
+              "    pm.collectionVariables.set('enrollmentId', data.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"courseId\": {{courseId}}\n}"
+        },
+        "url": "{{baseUrl}}/api/enrollments"
+      }
+    },
+    {
+      "name": "10 - Verify Confirmed Enrollment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Enrollment retrieved', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Enrollment is confirmed', function () {",
+              "    pm.expect(pm.response.json().status).to.eql('ENROLLED');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/enrollments/{{enrollmentId}}"
+      }
+    },
+    {
+      "name": "11 - Admin Create Grade",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Grade created successfully', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('Grade score is 85.50', function () {",
+              "    pm.expect(Number(data.score)).to.eql(85.50);",
+              "});",
+              "pm.test('Correct enrollment ID', function () {",
+              "    pm.expect(data.enrollmentId).to.eql(Number(pm.collectionVariables.get('enrollmentId')));",
+              "});",
+              "pm.test('Correct student ID', function () {",
+              "    pm.expect(data.studentId).to.eql(Number(pm.collectionVariables.get('studentId')));",
+              "});",
+              "pm.test('Correct course ID', function () {",
+              "    pm.expect(data.courseId).to.eql(Number(pm.collectionVariables.get('courseId')));",
+              "});",
+              "if (pm.response.code === 201 && data.id) {",
+              "    pm.collectionVariables.set('gradeId', data.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"enrollmentId\": {{enrollmentId}},\n  \"score\": 85.50\n}"
+        },
+        "url": "{{baseUrl}}/api/grades"
+      }
+    },
+    {
+      "name": "12 - Prevent Duplicate Grade",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Duplicate grade rejected with 409', function () {",
+              "    pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"enrollmentId\": {{enrollmentId}},\n  \"score\": 90\n}"
+        },
+        "url": "{{baseUrl}}/api/grades"
+      }
+    },
+    {
+      "name": "13 - Reject Score Above 100",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Invalid maximum score rejected', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"enrollmentId\": {{enrollmentId}},\n  \"score\": 101\n}"
+        },
+        "url": "{{baseUrl}}/api/grades"
+      }
+    },
+    {
+      "name": "14 - Reject Negative Score",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Negative score rejected', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"enrollmentId\": {{enrollmentId}},\n  \"score\": -10\n}"
+        },
+        "url": "{{baseUrl}}/api/grades"
+      }
+    },
+    {
+      "name": "15 - Reject Missing Score",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Missing score rejected', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"enrollmentId\": {{enrollmentId}}\n}"
+        },
+        "url": "{{baseUrl}}/api/grades"
+      }
+    },
+    {
+      "name": "16 - Reject Unknown Enrollment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Unknown enrollment rejected with 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"enrollmentId\": 999999999,\n  \"score\": 85\n}"
+        },
+        "url": "{{baseUrl}}/api/grades"
+      }
+    },
+    {
+      "name": "17 - Admin Get Grade By ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Admin can retrieve grade', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Correct grade returned', function () {",
+              "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('gradeId')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/grades/{{gradeId}}"
+      }
+    },
+    {
+      "name": "18 - Admin Update Grade",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Grade updated successfully', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('Updated score is 95.50', function () {",
+              "    pm.expect(Number(data.score)).to.eql(95.50);",
+              "});",
+              "pm.test('Enrollment ID remains unchanged', function () {",
+              "    pm.expect(data.enrollmentId).to.eql(Number(pm.collectionVariables.get('enrollmentId')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"score\": 95.50\n}"
+        },
+        "url": "{{baseUrl}}/api/grades/{{gradeId}}"
+      }
+    },
+    {
+      "name": "19 - Admin Get All Grades",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Admin can list all grades', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const grades = pm.response.json();",
+              "pm.test('Created grade exists in list', function () {",
+              "    pm.expect(grades.some(g => g.id === Number(pm.collectionVariables.get('gradeId')))).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/grades"
+      }
+    },
+    {
+      "name": "20 - Admin Get Grades By Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Student grades retrieved', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const grades = pm.response.json();",
+              "const studentId = Number(pm.collectionVariables.get('studentId'));",
+              "pm.test('Correct student grades returned', function () {",
+              "    pm.expect(grades.length).to.be.greaterThan(0);",
+              "    pm.expect(grades.every(g => g.studentId === studentId)).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/grades/student/{{studentId}}"
+      }
+    },
+    {
+      "name": "21 - Admin Get Grades By Course",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Course grades retrieved', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const grades = pm.response.json();",
+              "const courseId = Number(pm.collectionVariables.get('courseId'));",
+              "pm.test('Correct course grades returned', function () {",
+              "    pm.expect(grades.length).to.be.greaterThan(0);",
+              "    pm.expect(grades.every(g => g.courseId === courseId)).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/grades/course/{{courseId}}"
+      }
+    },
+    {
+      "name": "22 - Student Get My Grades",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Student can retrieve own grades', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const grades = pm.response.json();",
+              "const grade = grades.find(g => g.id === Number(pm.collectionVariables.get('gradeId')));",
+              "pm.test('Own grade exists', function () {",
+              "    pm.expect(grade).to.exist;",
+              "});",
+              "pm.test('Student sees updated score', function () {",
+              "    pm.expect(Number(grade.score)).to.eql(95.50);",
+              "});",
+              "pm.test('All grades belong to student', function () {",
+              "    pm.expect(grades.every(g => g.studentId === Number(pm.collectionVariables.get('studentId')))).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/grades/me"
+      }
+    },
+    {
+      "name": "23 - Student Get Own Grade By ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Student can retrieve own grade by ID', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Grade belongs to student', function () {",
+              "    pm.expect(pm.response.json().studentId).to.eql(Number(pm.collectionVariables.get('studentId')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/grades/{{gradeId}}"
+      }
+    },
+    {
+      "name": "24 - Other Student Cannot Read Grade",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Another student receives 403', function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherStudentToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/grades/{{gradeId}}"
+      }
+    },
+    {
+      "name": "25 - Student Cannot Create Grade",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Student grade creation forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"enrollmentId\": {{enrollmentId}},\n  \"score\": 100\n}"
+        },
+        "url": "{{baseUrl}}/api/grades"
+      }
+    },
+    {
+      "name": "26 - Student Cannot List All Grades",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Student cannot list all grades', function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/grades"
+      }
+    },
+    {
+      "name": "27 - Request Without JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Missing token rejected with 401', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/grades"
+      }
+    },
+    {
+      "name": "28 - Admin Delete Grade",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Grade deleted successfully', function () {",
+              "    pm.response.to.have.status(204);",
+              "});",
+              "pm.test('Delete response is empty', function () {",
+              "    pm.expect(pm.response.text()).to.eql('');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/grades/{{gradeId}}"
+      }
+    }
+  ]
+}

@@ -43,9 +43,9 @@ The following services are implemented and verified:
 | Auth Service | Implemented |
 | Course Service | Implemented |
 | Enrollment Service | Implemented |
-| Grade Service | Pending |
+| Grade Service | Implemented and verified |
 | Frontend Integration | Pending |
-| AOP | Pending |
+| AOP | Implemented and verified |
 | Final UML and ERD | Pending |
 
 Current verified testing results:
@@ -53,9 +53,10 @@ Current verified testing results:
 - Auth Service: 28 automated tests passed.
 - Course Service: 64 automated tests passed.
 - Enrollment Service: 44 automated tests passed.
-- Total selected automated tests: 136 passed.
+- Grade Service: 52 automated tests passed.
+- Total selected automated tests: 188 passed.
 - Previous Enrollment E2E: 27 requests and 65 assertions passed.
-- Five Docker containers reported healthy.
+- Six Docker containers reported healthy.
 
 See [Project Progress](docs/PROGRESS.md).
 
@@ -182,7 +183,7 @@ a React frontend and PostgreSQL data storage.
 | Enrollment | Course | Reserve course seats |
 | Enrollment | Course | Release course seats |
 
-Grade-to-Enrollment communication remains planned.
+Grade-to-Enrollment communication is implemented and verified.
 
 See [Architecture Documentation](docs/architecture/ARCHITECTURE.md).
 
@@ -205,7 +206,7 @@ See [Architecture Documentation](docs/architecture/ARCHITECTURE.md).
 | Hibernate | Object-relational mapping |
 | PostgreSQL | Relational database |
 | Jakarta Bean Validation | Request validation |
-| Spring AOP | Planned cross-cutting concerns |
+| Spring AOP | Logging and execution-time measurement |
 | Maven | Build and dependency management |
 | JUnit | Automated testing |
 | Mockito | Dependency mocking |
@@ -325,7 +326,7 @@ remaining implementations and diagrams.
 | PostgreSQL | Host database | 5432 |
 | React Frontend | frontend | 5173 |
 
-Grade Service and frontend ports are planned assignments.
+The Grade Service port is verified. The frontend port remains planned.
 
 The remaining listed ports have been used in the
 verified development environment.
@@ -438,7 +439,7 @@ Implemented rules include:
 15. Courses with occupied seats cannot be deleted.
 16. Courses with reservation history cannot be deleted.
 
-Grade validation and grade eligibility rules remain planned.
+Grade score validation and confirmed enrollment verification are implemented.
 
 ### OCL
 
@@ -498,7 +499,7 @@ independent PostgreSQL database.
 | Auth | auth_db | auth_test_db | auth_user |
 | Course | course_db | course_test_db | course_user |
 | Enrollment | enrollment_db | enrollment_test_db | enrollment_user |
-| Grade | Pending | Pending | Pending |
+| Grade | grade_db | grade_test_db | grade_user |
 
 ### Owned Tables
 
@@ -873,15 +874,15 @@ Measures method duration using @Around.
 Pointcuts, advice types and execution evidence must
 be documented.
 
-AOP implementation and verification remain pending.
+Both AOP aspects are implemented and verified.
 
 Sensitive information must never be written to logs.
 
 ## 20. Known Limitations
 
-- Grade Service remains pending.
+
 - Full frontend integration remains pending.
-- AOP implementation remains pending.
+
 - Automatic enrollment recovery is not implemented.
 - Pending enrollment cancellation is not implemented.
 - Local transactions do not provide distributed ACID transactions.
@@ -972,8 +973,8 @@ confirmed by team members.
 
 ## 24. Remaining Project Deliverables
 
-- Complete Grade Service.
-- Implement two required AOP aspects.
+- Grade Service completed and verified.
+- Two required AOP aspects implemented and verified.
 - Complete frontend integration.
 - Complete UML diagrams and ERD.
 - Review formal OCL expressions.
@@ -993,3 +994,97 @@ confirmed by team members.
 **Course:** Software Engineering II
 
 **Status:** Active Development
+
+## Grade Service and AOP Completion Milestone
+
+Verified on December 7, 2026.
+
+All four business microservices are implemented.
+
+| Service | Port | Automated Tests Passed |
+|---|---:|---:|
+| Auth | 8081 | 28 |
+| Course | 8082 | 64 |
+| Enrollment | 8083 | 44 |
+| Grade | 8084 | 52 |
+| Total | | 188 |
+
+Failures: 0. Errors: 0. Skipped: 0.
+
+### Grade API
+
+| Method | Endpoint | Role | Success |
+|---|---|---|---:|
+| POST | /api/grades | ADMIN | 201 |
+| PUT | /api/grades/{gradeId} | ADMIN | 200 |
+| DELETE | /api/grades/{gradeId} | ADMIN | 204 |
+| GET | /api/grades | ADMIN | 200 |
+| GET | /api/grades/{gradeId} | ADMIN, Owner | 200 |
+| GET | /api/grades/me | STUDENT | 200 |
+| GET | /api/grades/student/{studentId} | ADMIN | 200 |
+| GET | /api/grades/course/{courseId} | ADMIN | 200 |
+
+### Grade Database
+
+- Database: grade_db.
+- Test database: grade_test_db.
+- Database user: grade_user.
+- Owned table: grades.
+- Environment variables: GRADE_DB_USERNAME and GRADE_DB_PASSWORD.
+
+### Complete Backend Deployment
+
+Six Docker containers were verified as healthy.
+
+```cmd
+docker compose -f compose.yaml -f compose.auth.yaml -f compose.course.yaml -f compose.enrollment.yaml -f compose.grade.yaml up -d --build --wait
+```
+
+### Grade Swagger
+
+- http://localhost:8084/swagger-ui/index.html
+- http://localhost:8084/v3/api-docs
+
+### Grade Automated Testing
+
+```cmd
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\run-grade-tests.ps1"
+```
+
+### Grade End-to-End Testing
+
+- Requests: 28.
+- Total assertions: 52.
+- Execution errors: 0.
+- Duration: 16.817 seconds.
+- Average response time: 508 ms.
+- Complete assertion breakdown requires final evidence review.
+
+### AOP
+
+- LoggingAspect: @Before.
+- ExecutionTimeAspect: @Around.
+- Both aspects verified through integration tests and Docker logs.
+
+### Related Documentation
+
+- [Grade Service](backend/grade-service/README.md)
+- [Grade API](docs/api/GRADE_API.md)
+- [Grade Database](docs/database/GRADE_DATABASE.md)
+- [AOP](docs/AOP.md)
+- [Grade Postman Collection](docs/api/postman/Grade_E2E.postman_collection.json)
+
+### Known Limitations
+
+- GPA and letter-grade conversion are not implemented.
+- Grades may remain after enrollment withdrawal.
+- Distributed transaction coordination is not implemented.
+
+### Remaining Deliverables
+
+- Frontend integration.
+- ERD and UML diagrams.
+- Formal OCL review.
+- Multi-instance load distribution testing.
+- Final system acceptance testing.
+- Final report and approved release.

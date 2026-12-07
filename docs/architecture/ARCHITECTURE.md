@@ -1,12 +1,12 @@
 # System Architecture — University Course Registration System
 
-**Version:** Draft 1.5
+**Version:** Draft 1.6
 
 **Date:** December 7, 2026
 
-**Status:** Infrastructure, Auth, Course and Enrollment
-implemented and verified. Grade Service, frontend integration,
-AOP, final UML and team approval remain pending.
+**Status:** Infrastructure, Auth, Course, Enrollment and Grade
+implemented and verified. Frontend integration,
+final UML and team approval remain pending. AOP is implemented and verified.
 
 ## 1. Architecture Overview
 
@@ -25,7 +25,7 @@ The architecture separates business responsibilities
 into independent services to improve maintainability,
 modularity and team collaboration.
 
-The current verified deployment contains five containers:
+The current verified deployment contains six containers:
 
 - discovery-server
 - api-gateway
@@ -33,7 +33,7 @@ The current verified deployment contains five containers:
 - course-service
 - enrollment-service
 
-Grade Service and frontend integration remain pending.
+Grade Service is implemented. Frontend integration remains pending.
 
 ## 2. Logical Architecture
 
@@ -119,7 +119,7 @@ Additional project directories:
 | Auth Service | auth-service | 8081 | Verified |
 | Course Service | course-service | 8082 | Verified |
 | Enrollment Service | enrollment-service | 8083 | Verified |
-| Grade Service | grade-service | 8084 | Planned |
+| Grade Service | grade-service | 8084 | Verified |
 | PostgreSQL | Host database server | 5432 | Verified |
 | React Frontend | frontend | 5173 | Planned |
 
@@ -156,7 +156,7 @@ Incoming API paths are preserved.
 Auth, Course and Enrollment routing has been exercised
 through previous end-to-end testing.
 
-Grade routing remains configured for the planned service.
+Grade routing is implemented and verified through the Gateway.
 
 Internal course reservation endpoints are not exposed
 through the public Gateway routes.
@@ -193,7 +193,7 @@ service-to-service communication.
 | Enrollment | Auth | Resolve and validate student identity | Implemented |
 | Enrollment | Course | Reserve course seat | Implemented |
 | Enrollment | Course | Release course seat | Implemented |
-| Grade | Enrollment | Verify confirmed enrollment | Planned |
+| Grade | Enrollment | Verify confirmed enrollment | Implemented |
 
 Enrollment AuthClient endpoints:
 
@@ -246,7 +246,7 @@ architecture.
 | Auth | auth_db | users, student_profiles |
 | Course | course_db | courses, course_seat_reservations |
 | Enrollment | enrollment_db | enrollments |
-| Grade | Pending | Pending |
+| Grade | grade_db | grades |
 
 Isolated test databases:
 
@@ -372,7 +372,7 @@ Planned workflow:
 The final grading rules and API contracts must match
 the approved SRS.
 
-Grade Service is not included in the verified deployment.
+Grade Service is included in the verified deployment.
 
 ## 9. Transaction and Consistency Strategy
 
@@ -953,7 +953,8 @@ December 7, 2026:
 | Auth | 28 | 0 | 0 | 0 |
 | Course | 64 | 0 | 0 | 0 |
 | Enrollment | 44 | 0 | 0 | 0 |
-| Total | 136 | 0 | 0 | 0 |
+| Grade | 52 | 0 | 0 | 0 |
+| Total | 188 | 0 | 0 | 0 |
 
 These are selected test-suite results, not a count of
 every possible Maven test in the repository.
@@ -994,8 +995,8 @@ not verified individual authorship.
 
 ## 19. Remaining Work
 
-- Complete Grade Service.
-- Implement and verify at least two AOP aspects.
+- Grade Service completed and verified.
+- Two AOP aspects implemented and verified.
 - Complete frontend integration.
 - Verify multi-instance load distribution.
 - Review production security configuration.
@@ -1030,3 +1031,82 @@ not verified individual authorship.
 **Architecture Owner:** Member 1
 
 **Approval Status:** Draft — subject to team review.
+
+## Grade Service Integration Milestone
+
+Verified on December 7, 2026.
+
+### Service Configuration
+
+| Property | Value |
+|---|---|
+| Service Name | grade-service |
+| Port | 8084 |
+| Database | grade_db |
+| Test Database | grade_test_db |
+| Database User | grade_user |
+| Docker Image | course-registration/grade-service:0.0.1 |
+
+### Inter-Service Communication
+
+| Source | Destination | Purpose |
+|---|---|---|
+| Grade | Enrollment | Verify confirmed enrollment |
+| Grade | Auth | Resolve student identity |
+
+Communication uses OpenFeign and Eureka.
+The original JWT is forwarded to downstream services.
+
+### Data Ownership
+
+Grade Service owns the grades table.
+Enrollment, student and course identifiers are logical references.
+No cross-database physical foreign keys are used.
+
+### Transaction Management
+
+- TransactionTemplate manages grade creation.
+- Transactional methods manage updates and deletion.
+- JPA Version protects concurrent modifications.
+- A unique enrollment identifier prevents duplicate grades.
+
+### Security
+
+- JWT authentication using HS256.
+- ADMIN grade management.
+- STUDENT grade ownership validation.
+
+### AOP
+
+- LoggingAspect uses Before advice.
+- ExecutionTimeAspect uses Around advice.
+- Class-based Spring proxies intercept public service methods.
+
+### Deployment
+
+- Compose overlay: compose.grade.yaml.
+- PostgreSQL runs on the Windows host.
+- Grade Service uses the shared Docker network.
+- Discovery, Auth and Enrollment are startup dependencies.
+
+### Verification
+
+- Grade automated tests: 52 passed.
+- Total backend automated tests: 188 passed.
+- Docker build: 112.4 seconds.
+- Container startup: 21.7 seconds.
+- Six containers reported healthy.
+- Eureka registration: UP.
+- Health endpoint: UP.
+- Unauthorized Gateway request: HTTP 401.
+- Swagger and OpenAPI: HTTP 200.
+- Grade API operations: 8.
+- Both AOP aspects verified.
+
+### Consistency Limitations
+
+Grade creation validates a confirmed enrollment before saving.
+Existing grades may remain after enrollment withdrawal.
+Distributed atomicity is not implemented.
+
+See [AOP Documentation](../AOP.md).
