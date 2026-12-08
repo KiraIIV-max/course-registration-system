@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: course-service-test
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/course_test_db
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    open-in-view: false
+
+  cloud:
+    discovery:
+      enabled: false
+
+server:
+  port: 0
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+jwt:
+  secret: ${JWT_SECRET}
+  issuer: auth-service
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
