@@ -1,0 +1,280 @@
+name: course-registration-system
+services:
+  discovery-server:
+    build:
+      context: ./backend/discovery-server
+      dockerfile: Dockerfile
+    image: course-registration/discovery-server:0.0.3
+    container_name: discovery-server
+    ports:
+    - 127.0.0.1:8761:8761
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8761/actuator/health
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+      dockerfile: Dockerfile
+    image: course-registration/api-gateway:0.0.3
+    container_name: api-gateway
+    ports:
+    - 127.0.0.1:8090:8090
+    command:
+    - --server.port=8090
+    - --eureka.client.service-url.defaultZone=http://discovery-server:8761/eureka/
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8090/actuator/health
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+  auth-service:
+    build:
+      context: ./backend/auth-service
+      dockerfile: Dockerfile
+    image: course-registration/auth-service:0.0.1
+    container_name: auth-service
+    environment:
+      DB_URL: jdbc:postgresql://auth-db:5432/auth_db
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: auth-service
+      ADMIN_BOOTSTRAP_ENABLED: ${ADMIN_BOOTSTRAP_ENABLED:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      auth-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8081/actuator/health
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+  auth-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: ${DB_USERNAME:?required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    volumes:
+    - auth-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+  course-service:
+    build:
+      context: ./backend/course-service
+      dockerfile: Dockerfile
+    image: course-registration/course-service:0.0.1
+    container_name: course-service
+    environment:
+      DB_URL: jdbc:postgresql://course-db:5432/course_db
+      DB_USERNAME: ${COURSE_DB_USERNAME:?COURSE_DB_USERNAME is required}
+      DB_PASSWORD: ${COURSE_DB_PASSWORD:?COURSE_DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?INTERNAL_API_KEY is required}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: course-service
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      course-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8082/actuator/health
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+  course-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: course_db
+      POSTGRES_USER: ${COURSE_DB_USERNAME:?required}
+      POSTGRES_PASSWORD: ${COURSE_DB_PASSWORD:?required}
+    volumes:
+    - course-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+  enrollment-service:
+    build:
+      context: ./backend/enrollment-service
+      dockerfile: Dockerfile
+    image: course-registration/enrollment-service:0.0.1
+    container_name: enrollment-service
+    environment:
+      DB_URL: jdbc:postgresql://enrollment-db:5432/enrollment_db
+      DB_USERNAME: ${ENROLLMENT_DB_USERNAME:?ENROLLMENT_DB_USERNAME is required}
+      DB_PASSWORD: ${ENROLLMENT_DB_PASSWORD:?ENROLLMENT_DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?INTERNAL_API_KEY is required}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: enrollment-service
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      course-service:
+        condition: service_healthy
+      enrollment-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8083/actuator/health
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+  enrollment-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: enrollment_db
+      POSTGRES_USER: ${ENROLLMENT_DB_USERNAME:?required}
+      POSTGRES_PASSWORD: ${ENROLLMENT_DB_PASSWORD:?required}
+    volumes:
+    - enrollment-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+  grade-service:
+    build:
+      context: ./backend/grade-service
+      dockerfile: Dockerfile
+    image: course-registration/grade-service:0.0.1
+    container_name: grade-service
+    environment:
+      DB_URL: jdbc:postgresql://grade-db:5432/grade_db
+      DB_USERNAME: ${GRADE_DB_USERNAME:?GRADE_DB_USERNAME is required}
+      DB_PASSWORD: ${GRADE_DB_PASSWORD:?GRADE_DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: grade-service
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      enrollment-service:
+        condition: service_healthy
+      grade-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8084/actuator/health
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+  grade-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: grade_db
+      POSTGRES_USER: ${GRADE_DB_USERNAME:?required}
+      POSTGRES_PASSWORD: ${GRADE_DB_PASSWORD:?required}
+    volumes:
+    - grade-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+    - 127.0.0.1:5173:80
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      grade-service:
+        condition: service_healthy
+    networks:
+    - course-registration-network
+    restart: unless-stopped
+networks:
+  course-registration-network:
+    driver: bridge
+volumes:
+  auth-db-data: {}
+  course-db-data: {}
+  enrollment-db-data: {}
+  grade-db-data: {}

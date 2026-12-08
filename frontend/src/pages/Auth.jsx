@@ -1,0 +1,11 @@
+import { GraduationCap } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { send, message } from '../services/api';
+export default function Auth({onAuthenticated,register=false}) {
+ const [form,setForm]=useState({email:'',password:'',fullName:'',studentNumber:'',department:'',academicLevel:1});
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function submit(e){e.preventDefault();setBusy(true);setError('');try{const data=register?{...form,academicLevel:Number(form.academicLevel)}:{email:form.email,password:form.password}; const result=await send('post',register?'/auth/register':'/auth/login',data);await onAuthenticated(result);}catch(e){setError(message(e));}finally{setBusy(false);}}
+ const fields=[...(register?[['fullName','Full name','text'],['studentNumber','Student number','text'],['department','Department','text'],['academicLevel','Academic level','number']]:[]),['email','Email','email'],['password','Password','password']];
+ return <div className="auth-shell"><div className="auth-visual"><div className="auth-brand"><GraduationCap size={32}/><div><strong>UniFlow</strong><span>University Course Registration System</span></div></div><div className="auth-copy"><h1>Built for brighter semesters.</h1><p>Register courses and manage your academic progress in one place.</p></div><div className="auth-campus"/></div><div className="auth-form-wrap"><form className="auth-form" onSubmit={submit}><span className="eyebrow">{register?'GET STARTED':'WELCOME BACK'}</span><h2>{register?'Create your account':'Sign in to UniFlow'}</h2><p>{register?'Register as a student.':'Sign in with your university account.'}</p>{fields.map(([key,label,type])=><div className="field" key={key}><label htmlFor={key}>{label}</label><input id={key} required type={type} min={type==='number'?1:undefined} minLength={register&&key==='password'?8:undefined} value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})}/></div>)}{error&&<p role="alert" className="error-box">{error}</p>}<button className="primary-btn full" disabled={busy}>{busy?'Please wait…':register?'Create account':'Sign in'}</button><div className="auth-links"><Link to={register?'/login':'/register'}>{register?'Already registered? Sign in':'Need an account? Register'}</Link></div></form></div></div>;
+}
