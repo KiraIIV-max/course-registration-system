@@ -54,3 +54,12 @@ Desktop.ini
 # Test and Tool Reports
 **/test-results/
 **/.nyc_output/
+
+# Additional local files
+.dist/
+*.zip
+*.rar
+__pycache__/
+*.pyc
+*.dump
+*.backup

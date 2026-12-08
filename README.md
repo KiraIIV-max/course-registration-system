@@ -1,3 +1,5 @@
+> **Integrated UniFlow local setup:** see [START_HERE.md](START_HERE.md) for the full Docker stack, fresh PostgreSQL databases, generated credentials, frontend integration and acceptance checklist. The original team README follows.
+
 # University Course Registration System
 
 A microservices-based university course registration
