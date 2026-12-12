@@ -5,14 +5,18 @@ import com.courseregistration.auth.security.RestAccessDeniedHandler;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
 import org.springframework.http.HttpMethod;
+
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -51,7 +55,7 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // Public Swagger Documentation
+                        // Swagger
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -62,13 +66,27 @@ public class SecurityConfig {
                                 "/v3/api-docs.yaml"
                         ).permitAll()
 
-                        // Public Authentication Endpoints
+                        // Public Authentication
 
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/register",
                                 "/api/auth/login"
                         ).permitAll()
+
+                        // Change Password
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/auth/change-password"
+                        ).hasAnyRole("ADMIN", "STUDENT")
+
+                        // Admin Account Management
+
+                        .requestMatchers(
+                                "/api/auth/admins",
+                                "/api/auth/admins/**"
+                        ).hasRole("ADMIN")
 
                         // Health Check
 
@@ -77,13 +95,13 @@ public class SecurityConfig {
                                 "/actuator/health"
                         ).permitAll()
 
-                        // Student Endpoints
+                        // Student Profile
 
                         .requestMatchers(
                                 "/api/students/me"
                         ).hasRole("STUDENT")
 
-                        // Admin Endpoints
+                        // Student Administration
 
                         .requestMatchers(
                                 "/api/students",

@@ -2,7 +2,9 @@ package com.courseregistration.auth.service;
 
 import com.courseregistration.auth.dto.request.LoginRequest;
 import com.courseregistration.auth.dto.request.RegisterRequest;
+
 import com.courseregistration.auth.dto.response.AuthResponse;
+import com.courseregistration.auth.dto.response.StudentProfileResponse;
 
 import com.courseregistration.auth.entity.Role;
 import com.courseregistration.auth.entity.User;
@@ -11,8 +13,10 @@ import com.courseregistration.auth.entity.StudentProfile;
 import com.courseregistration.auth.exception.BusinessRuleException;
 import com.courseregistration.auth.exception.DuplicateResourceException;
 import com.courseregistration.auth.exception.InvalidCredentialsException;
+import com.courseregistration.auth.exception.ForbiddenOperationException;
 
 import com.courseregistration.auth.mapper.UserMapper;
+import com.courseregistration.auth.mapper.StudentProfileMapper;
 
 import com.courseregistration.auth.repository.UserRepository;
 import com.courseregistration.auth.repository.StudentProfileRepository;
@@ -46,12 +50,52 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
-    // Register Student
+    // Public Student Registration
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
 
-        String email = normalizeEmail(request.email());
+        StudentProfile profile =
+                createStudentAccount(request);
+
+        return buildAuthResponse(profile.getUser());
+    }
+
+    // Admin Creates Student
+
+    @Transactional
+    public StudentProfileResponse createStudentByAdmin(
+            Long adminId,
+            RegisterRequest request) {
+
+        User admin = userRepository
+                .findByIdAndRole(adminId, Role.ADMIN)
+                .orElseThrow(() ->
+                        new ForbiddenOperationException(
+                                "Administrator access required"
+                        )
+                );
+
+        if (!admin.isEnabled()) {
+
+            throw new ForbiddenOperationException(
+                    "Administrator account is disabled"
+            );
+        }
+
+        StudentProfile profile =
+                createStudentAccount(request);
+
+        return StudentProfileMapper.toResponse(profile);
+    }
+
+    // Shared Student Creation Logic
+
+    private StudentProfile createStudentAccount(
+            RegisterRequest request) {
+
+        String email =
+                normalizeEmail(request.email());
 
         String studentNumber =
                 request.studentNumber().trim();
@@ -59,6 +103,7 @@ public class AuthService {
         validatePassword(request.password());
 
         if (userRepository.existsByEmail(email)) {
+
             throw new DuplicateResourceException(
                     "Email already exists"
             );
@@ -81,7 +126,8 @@ public class AuthService {
                 Role.STUDENT
         );
 
-        User savedUser = userRepository.save(user);
+        User savedUser =
+                userRepository.save(user);
 
         StudentProfile profile = new StudentProfile(
                 savedUser,
@@ -91,9 +137,8 @@ public class AuthService {
                 request.academicLevel()
         );
 
-        studentProfileRepository.saveAndFlush(profile);
-
-        return buildAuthResponse(savedUser);
+        return studentProfileRepository
+                .saveAndFlush(profile);
     }
 
     // Login
@@ -101,7 +146,8 @@ public class AuthService {
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
 
-        String email = normalizeEmail(request.email());
+        String email =
+                normalizeEmail(request.email());
 
         if (request.password()
                 .getBytes(StandardCharsets.UTF_8).length > 72) {
@@ -111,12 +157,20 @@ public class AuthService {
             );
         }
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository
+                .findByEmail(email)
                 .orElseThrow(() ->
                         new InvalidCredentialsException(
                                 "Invalid email or password"
                         )
                 );
+
+        if (!user.isEnabled()) {
+
+            throw new InvalidCredentialsException(
+                    "Invalid email or password"
+            );
+        }
 
         if (!passwordEncoder.matches(
                 request.password(),
@@ -134,7 +188,8 @@ public class AuthService {
 
     private AuthResponse buildAuthResponse(User user) {
 
-        String token = jwtService.generateToken(user);
+        String token =
+                jwtService.generateToken(user);
 
         return new AuthResponse(
                 token,
@@ -152,7 +207,7 @@ public class AuthService {
                 .toLowerCase(Locale.ROOT);
     }
 
-    // Password Business Rules
+    // Password Validation
 
     private void validatePassword(String password) {
 

@@ -3,6 +3,10 @@ package com.courseregistration.course.entity;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
 
+import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+
 @Entity
 @Table(name = "courses")
 @Check(constraints = """
@@ -17,10 +21,12 @@ public class Course {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "course_code",
+    @Column(
+            name = "course_code",
             nullable = false,
             unique = true,
-            length = 20)
+            length = 20
+    )
     private String courseCode;
 
     @Column(nullable = false, length = 150)
@@ -43,6 +49,26 @@ public class Course {
 
     @Column(length = 30)
     private String semester;
+
+    // Registration Period
+
+    @Column(name = "registration_start")
+    private LocalDateTime registrationStart;
+
+    @Column(name = "registration_end")
+    private LocalDateTime registrationEnd;
+
+    // Course Schedule
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "day_of_week", length = 15)
+    private DayOfWeek dayOfWeek;
+
+    @Column(name = "start_time")
+    private LocalTime startTime;
+
+    @Column(name = "end_time")
+    private LocalTime endTime;
 
     public Course() {
     }
@@ -134,11 +160,74 @@ public class Course {
         this.semester = semester;
     }
 
+    public LocalDateTime getRegistrationStart() {
+        return registrationStart;
+    }
+
+    public void setRegistrationStart(
+            LocalDateTime registrationStart) {
+
+        this.registrationStart = registrationStart;
+    }
+
+    public LocalDateTime getRegistrationEnd() {
+        return registrationEnd;
+    }
+
+    public void setRegistrationEnd(
+            LocalDateTime registrationEnd) {
+
+        this.registrationEnd = registrationEnd;
+    }
+
+    public DayOfWeek getDayOfWeek() {
+        return dayOfWeek;
+    }
+
+    public void setDayOfWeek(DayOfWeek dayOfWeek) {
+        this.dayOfWeek = dayOfWeek;
+    }
+
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(LocalTime startTime) {
+        this.startTime = startTime;
+    }
+
+    public LocalTime getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(LocalTime endTime) {
+        this.endTime = endTime;
+    }
+
     public int getAvailableSeats() {
         return capacity - seatsTaken;
     }
 
     public boolean isAvailable() {
         return seatsTaken < capacity;
+    }
+
+    public boolean isRegistrationOpen(
+            LocalDateTime now) {
+
+        if (registrationStart == null
+                && registrationEnd == null) {
+
+            return true;
+        }
+
+        if (registrationStart == null
+                || registrationEnd == null) {
+
+            return false;
+        }
+
+        return !now.isBefore(registrationStart)
+                && now.isBefore(registrationEnd);
     }
 }

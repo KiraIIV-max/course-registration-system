@@ -1,0 +1,16 @@
+services:
+  auth-db:
+    ports:
+      - "127.0.0.1:5433:5432"
+
+  course-db:
+    ports:
+      - "127.0.0.1:5434:5432"
+
+  enrollment-db:
+    ports:
+      - "127.0.0.1:5435:5432"
+
+  grade-db:
+    ports:
+      - "127.0.0.1:5436:5432"

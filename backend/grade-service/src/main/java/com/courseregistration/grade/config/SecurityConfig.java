@@ -24,8 +24,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http
-    ) throws Exception {
+            HttpSecurity http) throws Exception {
 
         http
 
@@ -36,73 +35,81 @@ public class SecurityConfig {
             .httpBasic(AbstractHttpConfigurer::disable)
 
             .sessionManagement(session ->
+
                 session.sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS
+                        SessionCreationPolicy.STATELESS
                 )
             )
 
             .authorizeHttpRequests(auth -> auth
 
-                // Public documentation and health
+                // Public Documentation and Health
 
                 .requestMatchers(
-                    HttpMethod.GET,
-                    "/actuator/health",
-                    "/actuator/health/**",
-                    "/swagger-ui.html",
-                    "/swagger-ui/**",
-                    "/v3/api-docs",
-                    "/v3/api-docs/**"
+                        HttpMethod.GET,
+                        "/actuator/health",
+                        "/actuator/health/**",
+                        "/swagger-ui.html",
+                        "/swagger-ui/**",
+                        "/v3/api-docs",
+                        "/v3/api-docs/**"
                 ).permitAll()
 
-                // Admin operations
+                // Admin Grade Operations
 
                 .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/grades"
+                        HttpMethod.POST,
+                        "/api/grades"
                 ).hasRole("ADMIN")
 
                 .requestMatchers(
-                    HttpMethod.PUT,
-                    "/api/grades/*"
+                        HttpMethod.PUT,
+                        "/api/grades/*"
                 ).hasRole("ADMIN")
 
                 .requestMatchers(
-                    HttpMethod.DELETE,
-                    "/api/grades/*"
+                        HttpMethod.DELETE,
+                        "/api/grades/*"
                 ).hasRole("ADMIN")
 
-                // Student operations
+                // Student Operations
 
                 .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/grades/me"
+                        HttpMethod.GET,
+                        "/api/grades/me",
+                        "/api/grades/me/gpa"
                 ).hasRole("STUDENT")
 
-                // Admin retrieval operations
+                // Admin Retrieval Operations
 
                 .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/grades",
-                    "/api/grades/student/*",
-                    "/api/grades/course/*"
+                        HttpMethod.GET,
+                        "/api/grades",
+                        "/api/grades/student/*",
+                        "/api/grades/course/*",
+                        "/api/grades/student/*/gpa"
                 ).hasRole("ADMIN")
 
-                // Grade retrieval by ID
+                // Get Grade By ID
 
                 .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/grades/*"
-                ).hasAnyRole("ADMIN", "STUDENT")
+                        HttpMethod.GET,
+                        "/api/grades/*"
+                ).hasAnyRole(
+                        "ADMIN",
+                        "STUDENT"
+                )
 
                 .anyRequest().denyAll()
             )
 
             .oauth2ResourceServer(oauth2 -> oauth2
 
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(
-                    jwtAuthenticationConverter()
-                ))
+                .jwt(jwt ->
+                        jwt.jwtAuthenticationConverter(
+                                jwtAuthenticationConverter()
+                        )
+                )
             );
 
         return http.build();

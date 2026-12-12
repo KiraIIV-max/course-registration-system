@@ -12,46 +12,59 @@ public class User {
     private Long id;
 
     @Column(
-        name = "email",
-        nullable = false,
-        unique = true,
-        length = 150
+            name = "email",
+            nullable = false,
+            unique = true,
+            length = 150
     )
     private String email;
 
     @Column(
-        name = "password_hash",
-        nullable = false,
-        length = 255
+            name = "password_hash",
+            nullable = false,
+            length = 255
     )
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
     @Column(
-        name = "role",
-        nullable = false,
-        length = 20
+            name = "role",
+            nullable = false,
+            length = 20
     )
     private Role role;
 
     @Column(
-        name = "created_at",
-        nullable = false,
-        updatable = false
+            name = "enabled",
+            nullable = false,
+            columnDefinition = "boolean default true"
+    )
+    private boolean enabled = true;
+
+    @Column(
+            name = "created_at",
+            nullable = false,
+            updatable = false
     )
     private Instant createdAt;
 
     public User() {
     }
 
-    public User(String email, String passwordHash, Role role) {
+    public User(
+            String email,
+            String passwordHash,
+            Role role) {
+
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
+        this.enabled = true;
     }
 
     @PrePersist
     protected void onCreate() {
+
         if (createdAt == null) {
             createdAt = Instant.now();
         }
@@ -83,6 +96,14 @@ public class User {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
     }
 
     public Instant getCreatedAt() {

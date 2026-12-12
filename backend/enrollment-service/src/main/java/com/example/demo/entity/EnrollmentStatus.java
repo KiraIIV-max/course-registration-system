@@ -1,8 +1,9 @@
 package com.example.demo.entity;
 
 public enum EnrollmentStatus {
-
     PENDING,
     ENROLLED,
-    WITHDRAWING
+    WITHDRAWING,
+    REQUESTED,
+    REJECTED
 }

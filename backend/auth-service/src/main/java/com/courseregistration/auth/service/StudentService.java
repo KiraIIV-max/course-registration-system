@@ -2,9 +2,12 @@ package com.courseregistration.auth.service;
 
 import com.courseregistration.auth.dto.request.UpdateStudentProfileRequest;
 import com.courseregistration.auth.dto.response.StudentProfileResponse;
+
 import com.courseregistration.auth.entity.StudentProfile;
+
 import com.courseregistration.auth.exception.ResourceNotFoundException;
 import com.courseregistration.auth.exception.ForbiddenOperationException;
+
 import com.courseregistration.auth.mapper.StudentProfileMapper;
 import com.courseregistration.auth.repository.StudentProfileRepository;
 
@@ -21,7 +24,8 @@ public class StudentService {
     public StudentService(
             StudentProfileRepository studentProfileRepository) {
 
-        this.studentProfileRepository = studentProfileRepository;
+        this.studentProfileRepository =
+                studentProfileRepository;
     }
 
     // Get All Students - ADMIN
@@ -38,9 +42,11 @@ public class StudentService {
     // Get Student By ID - ADMIN
 
     @Transactional(readOnly = true)
-    public StudentProfileResponse getStudentById(Long studentId) {
+    public StudentProfileResponse getStudentById(
+            Long studentId) {
 
-        StudentProfile profile = findById(studentId);
+        StudentProfile profile =
+                findById(studentId);
 
         return StudentProfileMapper.toResponse(profile);
     }
@@ -48,9 +54,13 @@ public class StudentService {
     // Get My Profile - STUDENT
 
     @Transactional(readOnly = true)
-    public StudentProfileResponse getMyProfile(Long userId) {
+    public StudentProfileResponse getMyProfile(
+            Long userId) {
 
-        StudentProfile profile = findByUserId(userId);
+        StudentProfile profile =
+                findByUserId(userId);
+
+        requireEnabled(profile);
 
         return StudentProfileMapper.toResponse(profile);
     }
@@ -62,7 +72,10 @@ public class StudentService {
             Long userId,
             UpdateStudentProfileRequest request) {
 
-        StudentProfile profile = findByUserId(userId);
+        StudentProfile profile =
+                findByUserId(userId);
+
+        requireEnabled(profile);
 
         if (!profile.getDepartment()
                 .equals(request.department().trim())
@@ -74,12 +87,16 @@ public class StudentService {
             );
         }
 
-        profile.setFullName(request.fullName().trim());
+        profile.setFullName(
+                request.fullName().trim()
+        );
 
         StudentProfile updatedProfile =
                 studentProfileRepository.save(profile);
 
-        return StudentProfileMapper.toResponse(updatedProfile);
+        return StudentProfileMapper.toResponse(
+                updatedProfile
+        );
     }
 
     // Update Student - ADMIN
@@ -89,26 +106,52 @@ public class StudentService {
             Long studentId,
             UpdateStudentProfileRequest request) {
 
-        StudentProfile profile = findById(studentId);
+        StudentProfile profile =
+                findById(studentId);
 
-        profile.setFullName(request.fullName().trim());
-        profile.setDepartment(request.department().trim());
-        profile.setAcademicLevel(request.academicLevel());
+        profile.setFullName(
+                request.fullName().trim()
+        );
+
+        profile.setDepartment(
+                request.department().trim()
+        );
+
+        profile.setAcademicLevel(
+                request.academicLevel()
+        );
 
         StudentProfile updatedProfile =
                 studentProfileRepository.save(profile);
 
-        return StudentProfileMapper.toResponse(updatedProfile);
+        return StudentProfileMapper.toResponse(
+                updatedProfile
+        );
+    }
+
+    // Check Student Account Status
+
+    private void requireEnabled(
+            StudentProfile profile) {
+
+        if (!profile.getUser().isEnabled()) {
+
+            throw new ForbiddenOperationException(
+                    "Student account is disabled"
+            );
+        }
     }
 
     // Find Student By Profile ID
 
     private StudentProfile findById(Long studentId) {
 
-        return studentProfileRepository.findById(studentId)
+        return studentProfileRepository
+                .findById(studentId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Student not found with ID: " + studentId
+                                "Student not found with ID: "
+                                + studentId
                         )
                 );
     }
@@ -117,7 +160,8 @@ public class StudentService {
 
     private StudentProfile findByUserId(Long userId) {
 
-        return studentProfileRepository.findByUser_Id(userId)
+        return studentProfileRepository
+                .findByUser_Id(userId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Student profile not found"
