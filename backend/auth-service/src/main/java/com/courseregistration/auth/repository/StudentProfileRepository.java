@@ -1,3 +1,4 @@
+
 package com.courseregistration.auth.repository;
 
 import com.courseregistration.auth.entity.StudentProfile;
@@ -12,9 +13,5 @@ public interface StudentProfileRepository
 
     Optional<StudentProfile> findByUser_Id(Long userId);
 
-    Optional<StudentProfile> findByStudentNumber(String studentNumber);
-
     boolean existsByStudentNumber(String studentNumber);
-
-    boolean existsByUser_Id(Long userId);
 }
