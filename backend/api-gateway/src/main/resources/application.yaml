@@ -1,3 +1,4 @@
+
 spring:
   application:
     name: api-gateway
@@ -7,6 +8,11 @@ spring:
       server:
         webflux:
           routes:
+
+            # =========================
+            # Business API Routes
+            # =========================
+
             - id: auth-route
               uri: lb://auth-service
               predicates:
@@ -32,8 +38,44 @@ spring:
               predicates:
                 - Path=/api/grades/**
 
+            # =========================
+            # OpenAPI Documentation
+            # =========================
+
+            - id: auth-openapi-route
+              uri: lb://auth-service
+              predicates:
+                - Path=/v3/api-docs/auth
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: course-openapi-route
+              uri: lb://course-service
+              predicates:
+                - Path=/v3/api-docs/course
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: enrollment-openapi-route
+              uri: lb://enrollment-service
+              predicates:
+                - Path=/v3/api-docs/enrollment
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: grade-openapi-route
+              uri: lb://grade-service
+              predicates:
+                - Path=/v3/api-docs/grade
+              filters:
+                - SetPath=/v3/api-docs
+
 server:
   port: 8090
+
+# =========================
+# Eureka Service Discovery
+# =========================
 
 eureka:
   client:
@@ -41,3 +83,35 @@ eureka:
     fetch-registry: true
     service-url:
       defaultZone: http://localhost:8761/eureka/
+
+# =========================
+# Central Swagger UI
+# =========================
+
+springdoc:
+  api-docs:
+    enabled: true
+
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+
+    urls:
+      - name: Auth Service
+        url: /v3/api-docs/auth
+
+      - name: Course Service
+        url: /v3/api-docs/course
+
+      - name: Enrollment Service
+        url: /v3/api-docs/enrollment
+
+      - name: Grade Service
+        url: /v3/api-docs/grade
+
+    urls-primary-name: Auth Service
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+    persist-authorization: false

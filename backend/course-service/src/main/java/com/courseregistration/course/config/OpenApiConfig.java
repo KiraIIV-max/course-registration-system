@@ -1,16 +1,13 @@
+
 package com.courseregistration.course.config;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Components;
-
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.Contact;
-
 import io.swagger.v3.oas.models.servers.Server;
-
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
-
 import io.swagger.v3.oas.models.tags.Tag;
 
 import org.springframework.context.annotation.Bean;
@@ -29,10 +26,6 @@ public class OpenApiConfig {
 
         return new OpenAPI()
 
-                // ==========================================
-                // API INFORMATION
-                // ==========================================
-
                 .info(
                         new Info()
 
@@ -46,9 +39,8 @@ public class OpenApiConfig {
                                         """
                                         # Course Management REST API
 
-                                        The Course Service is responsible for
-                                        managing university courses within the
-                                        Course Registration System.
+                                        The Course Service manages university
+                                        courses within the UniFlow system.
 
                                         ## Features
 
@@ -60,13 +52,13 @@ public class OpenApiConfig {
                                         - Check course availability
                                         - Dynamic search and filtering
                                         - Course capacity management
+                                        - Course schedule management
+                                        - Registration period management
                                         - Concurrent seat reservation protection
                                         - JWT authentication
                                         - Role-based authorization
 
                                         ## Search and Filtering
-
-                                        The course listing endpoint supports:
 
                                         - keyword: Search by title or course code
                                         - semester: Filter by semester
@@ -87,6 +79,8 @@ public class OpenApiConfig {
                                         - Update courses
                                         - Delete courses
                                         - Check course availability
+                                        - Manage course schedules
+                                        - Manage registration periods
 
                                         ### STUDENT
 
@@ -94,6 +88,8 @@ public class OpenApiConfig {
                                         - Search and filter courses
                                         - View course details
                                         - Check course availability
+                                        - View course schedules
+                                        - View registration periods
 
                                         ## Business Rules
 
@@ -103,7 +99,9 @@ public class OpenApiConfig {
                                         - Occupied seats cannot exceed capacity.
                                         - Occupied seats cannot be negative.
                                         - Capacity cannot be reduced below occupied seats.
-                                        - Courses with occupied seats cannot be deleted.
+                                        - Courses with reservation history cannot be deleted.
+                                        - Schedule end time must follow start time.
+                                        - Registration end must follow registration start.
                                         - Concurrent seat reservations use pessimistic locking.
 
                                         ## Authentication
@@ -116,7 +114,7 @@ public class OpenApiConfig {
 
                                         http://localhost:8090/api/auth/login
 
-                                        Click Authorize and enter the JWT access token.
+                                        Click Authorize and enter the access token.
 
                                         ## Architecture
 
@@ -130,9 +128,9 @@ public class OpenApiConfig {
                                         - Spring Cloud Gateway
                                         - Docker
 
-                                        Seat reservation and release are currently
-                                        internal service operations, not public
-                                        REST endpoints.
+                                        Seat reservation and release are
+                                        internal service operations and
+                                        are not exposed through the API Gateway.
                                         """
                                 )
 
@@ -147,38 +145,18 @@ public class OpenApiConfig {
                                 )
                 )
 
-                // ==========================================
-                // API SERVERS
-                // ==========================================
-
                 .servers(
                         List.of(
-
                                 new Server()
-                                        .url(
-                                                "http://localhost:8082"
-                                        )
-                                        .description(
-                                                "Direct Course Service - Development"
-                                        ),
-
-                                new Server()
-                                        .url(
-                                                "http://localhost:8090"
-                                        )
+                                        .url("http://localhost:8090")
                                         .description(
                                                 "API Gateway - Unified Entry Point"
                                         )
                         )
                 )
 
-                // ==========================================
-                // API TAGS
-                // ==========================================
-
                 .tags(
                         List.of(
-
                                 new Tag()
                                         .name("Course Management")
                                         .description(
@@ -191,43 +169,20 @@ public class OpenApiConfig {
                         )
                 )
 
-                // ==========================================
-                // GLOBAL SECURITY
-                // ==========================================
-
                 .addSecurityItem(
                         new SecurityRequirement()
-                                .addList(
-                                        SECURITY_SCHEME_NAME
-                                )
+                                .addList(SECURITY_SCHEME_NAME)
                 )
 
-                // ==========================================
-                // JWT SECURITY SCHEME
-                // ==========================================
-
                 .components(
-
                         new Components()
-
                                 .addSecuritySchemes(
-
                                         SECURITY_SCHEME_NAME,
-
                                         new SecurityScheme()
-
-                                                .name(
-                                                        SECURITY_SCHEME_NAME
-                                                )
-
-                                                .type(
-                                                        SecurityScheme.Type.HTTP
-                                                )
-
+                                                .name(SECURITY_SCHEME_NAME)
+                                                .type(SecurityScheme.Type.HTTP)
                                                 .scheme("bearer")
-
                                                 .bearerFormat("JWT")
-
                                                 .description(
                                                         """
                                                         JWT access token issued

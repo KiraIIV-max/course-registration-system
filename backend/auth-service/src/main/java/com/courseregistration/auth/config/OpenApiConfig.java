@@ -1,3 +1,4 @@
+
 package com.courseregistration.auth.config;
 
 import io.swagger.v3.oas.models.OpenAPI;
@@ -30,8 +31,8 @@ public class OpenApiConfig {
 
                 .servers(List.of(
                         new Server()
-                                .url("http://localhost:8081")
-                                .description("Local Auth Service")
+                                .url("http://localhost:8090")
+                                .description("API Gateway - Unified Entry Point")
                 ))
 
                 .components(new Components()

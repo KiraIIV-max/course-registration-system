@@ -1,14 +1,16 @@
+
 package com.courseregistration.grade.config;
+
+import com.courseregistration.grade.security.RestAuthenticationEntryPoint;
+import com.courseregistration.grade.security.RestAccessDeniedHandler;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
 import org.springframework.http.HttpMethod;
 
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 
@@ -22,9 +24,22 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private final RestAuthenticationEntryPoint authenticationEntryPoint;
+
+    private final RestAccessDeniedHandler accessDeniedHandler;
+
+    public SecurityConfig(
+            RestAuthenticationEntryPoint authenticationEntryPoint,
+            RestAccessDeniedHandler accessDeniedHandler
+    ) {
+        this.authenticationEntryPoint = authenticationEntryPoint;
+        this.accessDeniedHandler = accessDeniedHandler;
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http
+    ) throws Exception {
 
         http
 
@@ -35,10 +50,14 @@ public class SecurityConfig {
             .httpBasic(AbstractHttpConfigurer::disable)
 
             .sessionManagement(session ->
+                    session.sessionCreationPolicy(
+                            SessionCreationPolicy.STATELESS
+                    )
+            )
 
-                session.sessionCreationPolicy(
-                        SessionCreationPolicy.STATELESS
-                )
+            .exceptionHandling(exception -> exception
+                    .authenticationEntryPoint(authenticationEntryPoint)
+                    .accessDeniedHandler(accessDeniedHandler)
             )
 
             .authorizeHttpRequests(auth -> auth
@@ -55,17 +74,21 @@ public class SecurityConfig {
                         "/v3/api-docs/**"
                 ).permitAll()
 
-                // Admin Grade Operations
+                // Administrator Grade Creation
 
                 .requestMatchers(
                         HttpMethod.POST,
                         "/api/grades"
                 ).hasRole("ADMIN")
 
+                // Administrator Grade Update
+
                 .requestMatchers(
                         HttpMethod.PUT,
                         "/api/grades/*"
                 ).hasRole("ADMIN")
+
+                // Administrator Grade Deletion
 
                 .requestMatchers(
                         HttpMethod.DELETE,
@@ -80,7 +103,7 @@ public class SecurityConfig {
                         "/api/grades/me/gpa"
                 ).hasRole("STUDENT")
 
-                // Admin Retrieval Operations
+                // Administrator Retrieval Operations
 
                 .requestMatchers(
                         HttpMethod.GET,
@@ -95,47 +118,39 @@ public class SecurityConfig {
                 .requestMatchers(
                         HttpMethod.GET,
                         "/api/grades/*"
-                ).hasAnyRole(
-                        "ADMIN",
-                        "STUDENT"
-                )
+                ).hasAnyRole("ADMIN", "STUDENT")
 
                 .anyRequest().denyAll()
             )
 
             .oauth2ResourceServer(oauth2 -> oauth2
 
-                .jwt(jwt ->
-                        jwt.jwtAuthenticationConverter(
-                                jwtAuthenticationConverter()
-                        )
-                )
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(
+                        jwtAuthenticationConverter()
+                ))
+
+                .authenticationEntryPoint(authenticationEntryPoint)
+
+                .accessDeniedHandler(accessDeniedHandler)
             );
 
         return http.build();
     }
 
     @Bean
-    public JwtAuthenticationConverter
-            jwtAuthenticationConverter() {
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
 
-        JwtGrantedAuthoritiesConverter authoritiesConverter =
+        JwtGrantedAuthoritiesConverter authorities =
                 new JwtGrantedAuthoritiesConverter();
 
-        authoritiesConverter.setAuthoritiesClaimName(
-                "role"
-        );
+        authorities.setAuthoritiesClaimName("role");
 
-        authoritiesConverter.setAuthorityPrefix(
-                "ROLE_"
-        );
+        authorities.setAuthorityPrefix("ROLE_");
 
         JwtAuthenticationConverter converter =
                 new JwtAuthenticationConverter();
 
-        converter.setJwtGrantedAuthoritiesConverter(
-                authoritiesConverter
-        );
+        converter.setJwtGrantedAuthoritiesConverter(authorities);
 
         return converter;
     }
