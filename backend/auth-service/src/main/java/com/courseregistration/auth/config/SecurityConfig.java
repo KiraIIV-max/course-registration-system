@@ -1,3 +1,4 @@
+
 package com.courseregistration.auth.config;
 
 import com.courseregistration.auth.security.RestAuthenticationEntryPoint;
@@ -5,7 +6,6 @@ import com.courseregistration.auth.security.RestAccessDeniedHandler;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
 import org.springframework.http.HttpMethod;
 
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -25,19 +25,21 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
+
     private final RestAccessDeniedHandler accessDeniedHandler;
 
     public SecurityConfig(
             RestAuthenticationEntryPoint authenticationEntryPoint,
-            RestAccessDeniedHandler accessDeniedHandler) {
-
+            RestAccessDeniedHandler accessDeniedHandler
+    ) {
         this.authenticationEntryPoint = authenticationEntryPoint;
         this.accessDeniedHandler = accessDeniedHandler;
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http
+    ) throws Exception {
 
         http
 
@@ -55,7 +57,7 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // Swagger
+                        // Public Swagger Documentation
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -73,6 +75,17 @@ public class SecurityConfig {
                                 "/api/auth/register",
                                 "/api/auth/login"
                         ).permitAll()
+
+                        // Internal Account Validation
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/internal/auth/validate-account"
+                        ).hasAnyRole("ADMIN", "STUDENT")
+
+                        .requestMatchers(
+                                "/internal/**"
+                        ).denyAll()
 
                         // Change Password
 
