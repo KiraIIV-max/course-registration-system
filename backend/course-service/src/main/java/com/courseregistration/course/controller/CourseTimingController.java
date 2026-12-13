@@ -1,16 +1,22 @@
+
 package com.courseregistration.course.controller;
 
 import com.courseregistration.course.dto.request.CourseScheduleRequest;
 import com.courseregistration.course.dto.request.RegistrationPeriodRequest;
 import com.courseregistration.course.dto.response.CourseTimingResponse;
-
+import com.courseregistration.course.exception.ErrorResponse;
 import com.courseregistration.course.service.CourseTimingService;
 
 import jakarta.validation.Valid;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,13 +39,43 @@ public class CourseTimingController {
         this.courseTimingService = courseTimingService;
     }
 
-    // Get Course Schedule
+    @Operation(
+            summary = "Get course schedule",
+            description = """
+                    Retrieves the course schedule and timing information.
 
-    @Operation(summary = "Get course schedule")
+                    Required roles: ADMIN or STUDENT.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                    description = "Course schedule retrieved successfully"),
+            @ApiResponse(responseCode = "400",
+                    description = "Invalid course ID",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401",
+                    description = "Authentication required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403",
+                    description = "Access denied",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404",
+                    description = "Course not found",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503",
+                    description = "Account validation unavailable",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class)))
+    })
     @GetMapping("/{courseId}/schedule")
     @PreAuthorize("hasAnyRole('ADMIN', 'STUDENT')")
     public ResponseEntity<CourseTimingResponse> getSchedule(
 
+            @Parameter(description = "Course ID", example = "1")
             @PathVariable Long courseId) {
 
         return ResponseEntity.ok(
@@ -47,13 +83,50 @@ public class CourseTimingController {
         );
     }
 
-    // Update Course Schedule
+    @Operation(
+            summary = "Update course schedule",
+            description = """
+                    Updates the day of the week and lecture times.
 
-    @Operation(summary = "Update course schedule")
+                    Start time must be before end time.
+                    Existing seat reservations may restrict schedule changes.
+
+                    Required role: ADMIN.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                    description = "Course schedule updated successfully"),
+            @ApiResponse(responseCode = "400",
+                    description = "Invalid or incomplete schedule, or students already enrolled",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401",
+                    description = "Authentication required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403",
+                    description = "Administrator access required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404",
+                    description = "Course not found",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409",
+                    description = "Database constraint conflict",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503",
+                    description = "Account validation unavailable",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class)))
+    })
     @PutMapping("/{courseId}/schedule")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CourseTimingResponse> updateSchedule(
 
+            @Parameter(description = "Course ID", example = "1")
             @PathVariable Long courseId,
 
             @Valid @RequestBody
@@ -67,13 +140,44 @@ public class CourseTimingController {
         );
     }
 
-    // Get Registration Period
+    @Operation(
+            summary = "Get course registration period",
+            description = """
+                    Retrieves the registration start and end times
+                    together with the course timing information.
 
-    @Operation(summary = "Get course registration period")
+                    Required roles: ADMIN or STUDENT.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                    description = "Registration period retrieved successfully"),
+            @ApiResponse(responseCode = "400",
+                    description = "Invalid course ID",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401",
+                    description = "Authentication required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403",
+                    description = "Access denied",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404",
+                    description = "Course not found",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503",
+                    description = "Account validation unavailable",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class)))
+    })
     @GetMapping("/{courseId}/registration-period")
     @PreAuthorize("hasAnyRole('ADMIN', 'STUDENT')")
     public ResponseEntity<CourseTimingResponse> getRegistrationPeriod(
 
+            @Parameter(description = "Course ID", example = "1")
             @PathVariable Long courseId) {
 
         return ResponseEntity.ok(
@@ -81,13 +185,50 @@ public class CourseTimingController {
         );
     }
 
-    // Update Registration Period
+    @Operation(
+            summary = "Update course registration period",
+            description = """
+                    Updates the period during which students
+                    can register for the course.
 
-    @Operation(summary = "Update course registration period")
+                    Registration start must be before registration end.
+
+                    Required role: ADMIN.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                    description = "Registration period updated successfully"),
+            @ApiResponse(responseCode = "400",
+                    description = "Invalid registration period",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401",
+                    description = "Authentication required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403",
+                    description = "Administrator access required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404",
+                    description = "Course not found",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409",
+                    description = "Database constraint conflict",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503",
+                    description = "Account validation unavailable",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class)))
+    })
     @PutMapping("/{courseId}/registration-period")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CourseTimingResponse> updateRegistrationPeriod(
 
+            @Parameter(description = "Course ID", example = "1")
             @PathVariable Long courseId,
 
             @Valid @RequestBody

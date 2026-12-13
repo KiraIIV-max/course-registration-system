@@ -1,14 +1,21 @@
+
 package com.courseregistration.auth.controller;
 
 import com.courseregistration.auth.dto.request.CreateAdminRequest;
 import com.courseregistration.auth.dto.response.UserResponse;
 import com.courseregistration.auth.service.AdminService;
+import com.courseregistration.auth.exception.ErrorResponse;
 
 import jakarta.validation.Valid;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -38,12 +45,46 @@ public class AdminController {
         this.adminService = adminService;
     }
 
-    // Create Admin
+    @Operation(
+            summary = "Create a new administrator",
+            description = """
+                    Creates a new administrator account with the ADMIN role.
 
-    @Operation(summary = "Create a new administrator")
+                    The email must be unique.
+                    The password must contain at least 12 characters
+                    and must not exceed 72 UTF-8 bytes.
+
+                    Required role: ADMIN.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "201",
+                    description = "Administrator created successfully"),
+            @ApiResponse(responseCode = "400",
+                    description = "Invalid administrator data",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401",
+                    description = "Authentication required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403",
+                    description = "Administrator access required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409",
+                    description = "Email already exists",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503",
+                    description = "Account validation unavailable",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class)))
+    })
     @PostMapping
     public ResponseEntity<UserResponse> createAdmin(
 
+            @Parameter(hidden = true)
             @AuthenticationPrincipal Jwt jwt,
 
             @Valid @RequestBody CreateAdminRequest request) {
@@ -59,12 +100,34 @@ public class AdminController {
                 ));
     }
 
-    // Get All Admins
+    @Operation(
+            summary = "Get all administrators",
+            description = """
+                    Returns all administrator accounts ordered by ID.
 
-    @Operation(summary = "Get all administrators")
+                    Required role: ADMIN.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                    description = "Administrators retrieved successfully"),
+            @ApiResponse(responseCode = "401",
+                    description = "Authentication required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403",
+                    description = "Administrator access required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503",
+                    description = "Account validation unavailable",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class)))
+    })
     @GetMapping
     public ResponseEntity<List<UserResponse>> getAllAdmins(
 
+            @Parameter(hidden = true)
             @AuthenticationPrincipal Jwt jwt) {
 
         Long currentAdminId =
@@ -75,14 +138,45 @@ public class AdminController {
         );
     }
 
-    // Get Admin By ID
+    @Operation(
+            summary = "Get administrator by ID",
+            description = """
+                    Retrieves an administrator account using its user ID.
 
-    @Operation(summary = "Get administrator by ID")
+                    Required role: ADMIN.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                    description = "Administrator retrieved successfully"),
+            @ApiResponse(responseCode = "400",
+                    description = "Invalid administrator ID format",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401",
+                    description = "Authentication required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403",
+                    description = "Administrator access required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404",
+                    description = "Administrator not found",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503",
+                    description = "Account validation unavailable",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class)))
+    })
     @GetMapping("/{adminId}")
     public ResponseEntity<UserResponse> getAdminById(
 
+            @Parameter(hidden = true)
             @AuthenticationPrincipal Jwt jwt,
 
+            @Parameter(description = "Administrator user ID", example = "2")
             @PathVariable Long adminId) {
 
         Long currentAdminId =
@@ -96,14 +190,53 @@ public class AdminController {
         );
     }
 
-    // Delete Admin
+    @Operation(
+            summary = "Delete an administrator",
+            description = """
+                    Deletes an existing administrator account.
 
-    @Operation(summary = "Delete an administrator")
+                    Administrators cannot delete their own accounts.
+                    Student accounts cannot be deleted through this endpoint.
+
+                    Required role: ADMIN.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "204",
+                    description = "Administrator deleted successfully",
+                    content = @Content),
+            @ApiResponse(responseCode = "400",
+                    description = "Invalid ID format or attempted self-deletion",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401",
+                    description = "Authentication required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403",
+                    description = "Administrator access required",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404",
+                    description = "Administrator not found",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409",
+                    description = "Deletion violates a database constraint",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503",
+                    description = "Account validation unavailable",
+                    content = @Content(schema = @Schema(
+                            implementation = ErrorResponse.class)))
+    })
     @DeleteMapping("/{adminId}")
     public ResponseEntity<Void> deleteAdmin(
 
+            @Parameter(hidden = true)
             @AuthenticationPrincipal Jwt jwt,
 
+            @Parameter(description = "Administrator user ID", example = "2")
             @PathVariable Long adminId) {
 
         Long currentAdminId =
