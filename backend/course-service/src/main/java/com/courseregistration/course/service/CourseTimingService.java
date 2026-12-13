@@ -63,6 +63,8 @@ public class CourseTimingService {
         Course course =
                 findCourseForUpdate(courseId);
 
+        if (course.isArchived()) throw new BusinessRuleException("Archived courses cannot be edited");
+
         DayOfWeek day = request.dayOfWeek();
 
         LocalTime start = request.startTime();
@@ -129,6 +131,8 @@ public class CourseTimingService {
 
         Course course =
                 findCourseForUpdate(courseId);
+
+        if (course.isArchived()) throw new BusinessRuleException("Archived courses cannot be edited");
 
         LocalDateTime start =
                 request.registrationStart();

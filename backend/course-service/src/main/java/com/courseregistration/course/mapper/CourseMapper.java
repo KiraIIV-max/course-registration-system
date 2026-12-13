@@ -22,7 +22,8 @@ public final class CourseMapper {
                 course.getAvailableSeats(),
                 course.isAvailable(),
                 course.getInstructorName(),
-                course.getSemester()
+                course.getSemester(),
+                course.isArchived()
         );
     }
 

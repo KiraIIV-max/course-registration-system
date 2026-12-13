@@ -5,6 +5,7 @@ import com.courseregistration.course.dto.request.UpdateCourseRequest;
 import com.courseregistration.course.dto.response.CourseResponse;
 import com.courseregistration.course.dto.response.CourseAvailabilityResponse;
 import com.courseregistration.course.entity.Course;
+import com.courseregistration.course.entity.ReservationStatus;
 import com.courseregistration.course.exception.BusinessRuleException;
 import com.courseregistration.course.exception.CourseCapacityException;
 import com.courseregistration.course.exception.DuplicateResourceException;
@@ -27,15 +28,19 @@ public class CourseService {
     private final CourseRepository courseRepository;
     private final CourseSeatReservationRepository reservationRepository;
 
-    public CourseService(CourseRepository courseRepository, CourseSeatReservationRepository reservationRepository) {
+    private final CourseDependencies dependencies;
+
+    public CourseService(CourseRepository courseRepository, CourseSeatReservationRepository reservationRepository, CourseDependencies dependencies) {
         this.courseRepository = courseRepository;
         this.reservationRepository = reservationRepository;
+        this.dependencies = dependencies;
     }
 
     @Transactional
     public CourseResponse createCourse(CreateCourseRequest request) {
         String courseCode = normalizeCourseCode(request.courseCode());
         validateCourseData(courseCode, request.title(), request.creditHours(), request.capacity());
+        if (request.creditHours() > 18) throw new BusinessRuleException("Credit hours cannot exceed 18");
         if (courseRepository.existsByCourseCode(courseCode)) throw new DuplicateResourceException("Course code already exists: " + courseCode);
         Course course = new Course(courseCode, request.title().trim(), normalizeOptional(request.description()),
             request.creditHours(), request.capacity(), normalizeOptional(request.instructorName()), normalizeOptional(request.semester()));
@@ -44,7 +49,7 @@ public class CourseService {
 
     @Transactional(readOnly = true)
     public List<CourseResponse> getAllCourses() {
-        return courseRepository.findAll().stream().map(CourseMapper::toResponse).toList();
+        return courseRepository.findAll().stream().filter(c -> !c.isArchived()).map(CourseMapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -68,14 +73,17 @@ public class CourseService {
     @Transactional
     public CourseResponse updateCourse(Long courseId, UpdateCourseRequest request) {
         Course course = findCourseByIdForUpdate(courseId);
+        if (course.isArchived()) throw new BusinessRuleException("Archived courses cannot be edited");
         String courseCode = normalizeCourseCode(request.courseCode());
         validateCourseData(courseCode, request.title(), request.creditHours(), request.capacity());
+        if (request.creditHours() > 18 && !Objects.equals(course.getCreditHours(), request.creditHours())) throw new BusinessRuleException("Credit hours cannot exceed 18");
         if (courseRepository.existsByCourseCodeAndIdNot(courseCode, courseId)) throw new DuplicateResourceException("Course code already exists: " + courseCode);
         if (request.capacity() < course.getSeatsTaken()) throw new CourseCapacityException("Capacity cannot be less than occupied seats");
         String semester = normalizeOptional(request.semester());
-        if ((!Objects.equals(course.getCreditHours(), request.creditHours()) || !Objects.equals(course.getSemester(), semester))
-                && (course.getSeatsTaken() > 0 || reservationRepository.existsByCourse_Id(courseId))) {
-            throw new BusinessRuleException("Cannot change credit hours or semester after a course has reservation history");
+        if (!Objects.equals(course.getCreditHours(), request.creditHours()) || !Objects.equals(course.getSemester(), semester)) {
+            requireNoActiveReservations(courseId, course);
+            dependencies.requireNoEnrollments(courseId);
+            dependencies.requireNoGrades(courseId);
         }
         course.setCourseCode(courseCode);
         course.setTitle(request.title().trim());
@@ -90,10 +98,12 @@ public class CourseService {
     @Transactional
     public void deleteCourse(Long courseId) {
         Course course = findCourseByIdForUpdate(courseId);
-        if (course.getSeatsTaken() > 0) throw new BusinessRuleException("Cannot delete a course with occupied seats");
-        if (reservationRepository.existsByCourse_Id(courseId)) throw new CourseCapacityException("Cannot delete a course with reservation history");
-        courseRepository.delete(course);
-        courseRepository.flush();
+        if (course.isArchived()) return;
+        requireNoActiveReservations(courseId, course);
+        dependencies.requireNoEnrollments(courseId);
+        // Soft deletion preserves reservation UUIDs and course credits for historic grades.
+        course.archive();
+        courseRepository.saveAndFlush(course);
     }
 
     @Transactional
@@ -111,6 +121,12 @@ public class CourseService {
         if (course.getSeatsTaken() <= 0) throw new CourseCapacityException("No occupied seats to release");
         course.setSeatsTaken(course.getSeatsTaken() - 1);
         return CourseMapper.toAvailabilityResponse(courseRepository.saveAndFlush(course));
+    }
+
+    private void requireNoActiveReservations(Long courseId, Course course) {
+        if (course.getSeatsTaken() > 0 || reservationRepository.existsByCourse_IdAndStatus(courseId, ReservationStatus.RESERVED)) {
+            throw new CourseCapacityException("Course has occupied seats or active reservations; complete withdrawals first");
+        }
     }
 
     private Course findCourseById(Long courseId) {

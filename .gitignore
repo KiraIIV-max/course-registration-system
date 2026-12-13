@@ -63,3 +63,6 @@ __pycache__/
 *.pyc
 *.dump
 *.backup
+
+# Local database backups
+database-backups/

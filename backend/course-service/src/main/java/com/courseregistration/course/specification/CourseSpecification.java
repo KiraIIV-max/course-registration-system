@@ -23,6 +23,7 @@ public final class CourseSpecification {
         return (root, query, cb) -> {
 
             List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.isFalse(root.get("archived")));
 
             // 1. Search by title or course code
             if (keyword != null && !keyword.isBlank()) {

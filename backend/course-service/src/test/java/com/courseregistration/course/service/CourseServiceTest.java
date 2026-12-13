@@ -39,6 +39,9 @@ class CourseServiceTest {
     @Mock
     private CourseSeatReservationRepository reservationRepository;
 
+    @Mock
+    private CourseDependencies dependencies;
+
     @InjectMocks
     private CourseService courseService;
 
@@ -360,73 +363,66 @@ class CourseServiceTest {
 
     @Test
     void deleteCourseSuccessfully() {
-
-        when(courseRepository.findByIdForUpdate(1L))
-                .thenReturn(Optional.of(course));
-
-        when(reservationRepository.existsByCourse_Id(1L))
-                .thenReturn(false);
-
-        assertDoesNotThrow(
-                () -> courseService.deleteCourse(1L)
-        );
-
-        verify(reservationRepository)
-                .existsByCourse_Id(1L);
-
-        verify(courseRepository).delete(course);
-
-        verify(courseRepository).flush();
+        when(courseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(course));
+        assertDoesNotThrow(() -> courseService.deleteCourse(1L));
+        assertTrue(course.isArchived());
+        assertFalse(course.isAvailable());
+        verify(dependencies).requireNoEnrollments(1L);
+        verify(courseRepository).saveAndFlush(course);
+        verify(courseRepository, never()).delete(any(Course.class));
     }
 
     @Test
     void deleteCourseWithReservedSeatsShouldFail() {
-
         course.setSeatsTaken(10);
-
-        when(courseRepository.findByIdForUpdate(1L))
-                .thenReturn(Optional.of(course));
-
-        assertThrows(
-                BusinessRuleException.class,
-                () -> courseService.deleteCourse(1L)
-        );
-
-        verifyNoInteractions(reservationRepository);
-
-        verify(courseRepository, never())
-                .delete(any(Course.class));
+        when(courseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(course));
+        assertThrows(CourseCapacityException.class, () -> courseService.deleteCourse(1L));
+        assertFalse(course.isArchived());
+        verifyNoInteractions(dependencies);
+        verify(courseRepository, never()).saveAndFlush(any(Course.class));
     }
 
     @Test
-    void deleteCourseWithReservationHistoryShouldFail() {
+    void releasedReservationHistoryDoesNotPreventArchive() {
+        when(courseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(course));
+        when(reservationRepository.existsByCourse_IdAndStatus(1L,
+                com.courseregistration.course.entity.ReservationStatus.RESERVED)).thenReturn(false);
+        courseService.deleteCourse(1L);
+        assertTrue(course.isArchived());
+        verify(courseRepository).saveAndFlush(course);
+        verify(courseRepository, never()).delete(any(Course.class));
+    }
 
-        course.setSeatsTaken(0);
+    @Test
+    void archiveWithOutstandingRequestsShouldFail() {
+        when(courseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(course));
+        doThrow(new CourseCapacityException("Outstanding requests")).when(dependencies).requireNoEnrollments(1L);
+        assertThrows(CourseCapacityException.class, () -> courseService.deleteCourse(1L));
+        assertFalse(course.isArchived());
+        verify(courseRepository, never()).saveAndFlush(any(Course.class));
+    }
 
-        when(courseRepository.findByIdForUpdate(1L))
-                .thenReturn(Optional.of(course));
+    @Test
+    void editCreditsWithHistoricalGradesShouldFail() {
+        when(courseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(course));
+        doThrow(new CourseCapacityException("Historical grades")).when(dependencies).requireNoGrades(1L);
+        var request = new UpdateCourseRequest("CS301", "Software Engineering II", null, 4, 50, null, "Fall 2026");
+        assertThrows(CourseCapacityException.class, () -> courseService.updateCourse(1L, request));
+        assertEquals(3, course.getCreditHours());
+        verify(courseRepository, never()).saveAndFlush(any(Course.class));
+    }
 
-        when(reservationRepository.existsByCourse_Id(1L))
-                .thenReturn(true);
+    @Test
+    void archivedCoursesAreHiddenFromCatalog() {
+        course.archive();
+        when(courseRepository.findAll()).thenReturn(List.of(course));
+        assertTrue(courseService.getAllCourses().isEmpty());
+    }
 
-        CourseCapacityException exception =
-                assertThrows(
-                        CourseCapacityException.class,
-                        () -> courseService.deleteCourse(1L)
-                );
-
-        assertEquals(
-                "Cannot delete a course with reservation history",
-                exception.getMessage()
-        );
-
-        verify(reservationRepository)
-                .existsByCourse_Id(1L);
-
-        verify(courseRepository, never())
-                .delete(any(Course.class));
-
-        verify(courseRepository, never()).flush();
+    @Test
+    void rejectNewCourseWithMoreThan18Credits() {
+        var request = new CreateCourseRequest("CS301", "Software Engineering II", null, 20, 50, null, "Fall 2026");
+        assertThrows(BusinessRuleException.class, () -> courseService.createCourse(request));
     }
 
     // ==========================================

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
 import { BookOpen, CalendarDays, ClipboardList, GraduationCap, LayoutDashboard, Bell, UserRound, LogOut, MenuSquare, Users, BarChart3, Settings, X } from 'lucide-react';
 
@@ -5,6 +6,7 @@ const studentLinks = [
   { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/student/courses', label: 'Courses', icon: BookOpen },
   { to: '/student/enrollments', label: 'Enrollments', icon: ClipboardList },
+  { to: '/student/schedule', label: 'Schedule', icon: CalendarDays },
   { to: '/student/grades', label: 'Grades', icon: GraduationCap },
   { to: '/student/profile', label: 'Profile', icon: UserRound },
 ];
@@ -14,23 +16,27 @@ const adminLinks = [
   { to: '/admin/students', label: 'Students', icon: Users },
   { to: '/admin/courses', label: 'Courses', icon: BookOpen },
   { to: '/admin/enrollments', label: 'Enrollments', icon: ClipboardList },
+  { to: '/admin/admins', label: 'Administrators', icon: Users },
+  { to: '/admin/security', label: 'Account Security', icon: Settings },
   { to: '/admin/grades', label: 'Grades', icon: GraduationCap },
 ];
 
 export default function Sidebar({ role = 'student', user, mobileOpen, setMobileOpen, onLogout }) {
+  const closeRef = useRef(null);
+  useEffect(() => { if (mobileOpen) closeRef.current?.focus(); }, [mobileOpen]);
   const links = role === 'admin' ? adminLinks : studentLinks;
 
   return (
     <>
       <div className={`sidebar-backdrop ${mobileOpen ? 'show' : ''}`} onClick={() => setMobileOpen(false)} />
-      <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
+      <aside id="portal-sidebar" className={`sidebar ${mobileOpen ? 'open' : ''}`}>
         <div className="brand">
           <div className="brand-mark"><GraduationCap size={28} /></div>
           <div>
             <strong>UniFlow</strong>
             <small>University Course Registration System</small>
           </div>
-          <button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={20} /></button>
+          <button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close menu" ref={closeRef}><X size={20} /></button>
         </div>
 
         <nav className="side-nav">
@@ -60,7 +66,7 @@ export default function Sidebar({ role = 'student', user, mobileOpen, setMobileO
             <b>{user?.name || 'User'}</b>
             <span>{role === 'admin' ? 'Administrator' : 'Student'}</span>
           </div>
-          <button className="logout-icon" onClick={onLogout} title="Log out">
+          <button className="logout-icon" onClick={onLogout} title="Log out" aria-label="Log out">
             <LogOut size={18} />
           </button>
         </div>

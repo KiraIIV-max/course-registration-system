@@ -226,6 +226,13 @@ public class GlobalExceptionHandler {
                 .body(response.getBody());
     }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleStatusException(
+            org.springframework.web.server.ResponseStatusException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.valueOf(ex.getStatusCode().value()),
+                ex.getReason(), request, Map.of());
+    }
+
     // 500 - Unexpected Error
 
     @ExceptionHandler(Exception.class)

@@ -50,6 +50,13 @@ public class Course {
     @Column(length = 30)
     private String semester;
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean archived = false;
+
+    public boolean isArchived() { return archived; }
+
+    public void archive() { archived = true; }
+
     // Registration Period
 
     @Column(name = "registration_start")
@@ -209,11 +216,13 @@ public class Course {
     }
 
     public boolean isAvailable() {
-        return seatsTaken < capacity;
+        return !archived && seatsTaken < capacity;
     }
 
     public boolean isRegistrationOpen(
             LocalDateTime now) {
+
+        if (archived) return false;
 
         if (registrationStart == null
                 && registrationEnd == null) {

@@ -1,3 +1,5 @@
+> **December update:** For the new backend and existing database migration, follow [UPGRADE_V2.md](UPGRADE_V2.md). The older instructions below describe the initial integration and may not reflect new enrollment, GPA and schedule functionality.
+
 # UniFlow — integrated local project
 
 Backend: supplied December development ZIP, Java source preserved unchanged. Frontend: supplied local RAR, retaining campus assets, styling, theme and original 25-leaf background animation. That RAR does not contain the interactive pile; its original falling animation is intentionally retained.

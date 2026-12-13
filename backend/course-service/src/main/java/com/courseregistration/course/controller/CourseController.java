@@ -328,8 +328,9 @@ public class CourseController {
             description = """
                     Deletes an existing course.
 
-                    Courses with occupied seats or reservation
-                    history cannot be deleted.
+                    Courses without occupied seats or enrollment records
+                    are removed from the active catalog. Historical
+                    course data and reservations are retained.
 
                     Required role: ADMIN.
                     """

@@ -37,7 +37,9 @@ public record CourseResponse(
         String instructorName,
 
         @Schema(example = "Fall 2026")
-        String semester
+        String semester,
+
+        boolean archived
 
 ) {
 }

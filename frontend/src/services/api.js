@@ -36,7 +36,7 @@ api.interceptors.response.use(
     error => {
         if (
             error.response?.status === 401 &&
-            !error.config?.url?.startsWith('/auth/')
+            !['/auth/login','/auth/register','/auth/change-password'].includes(error.config?.url)
         ) {
             localStorage.removeItem('uniflow-token');
             localStorage.removeItem('uniflow-user');
