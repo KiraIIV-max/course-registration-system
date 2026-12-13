@@ -9,6 +9,9 @@ import com.courseregistration.course.repository.CourseSeatReservationRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.courseregistration.course.service.CourseDependencies;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import static org.mockito.Mockito.verify;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,6 +51,9 @@ import static org.junit.jupiter.api.Assertions.*;
 )
 @ActiveProfiles("test")
 class CourseReservationIntegrationTest {
+
+    @MockitoBean
+    private CourseDependencies dependencies;
 
     private static final String INTERNAL_KEY =
             "reservation-integration-test-key";
@@ -594,9 +600,15 @@ class CourseReservationIntegrationTest {
                 response.statusCode()
         );
 
-        assertFalse(
-                courseRepository.existsById(courseId)
-        );
+        Course archived = courseRepository
+                .findById(courseId)
+                .orElseThrow();
+
+        assertTrue(archived.isArchived());
+        assertFalse(archived.isAvailable());
+
+        verify(dependencies)
+                .requireNoEnrollments(courseId);
     }
 
     // ==========================================
@@ -618,15 +630,20 @@ class CourseReservationIntegrationTest {
                 deleteCourse(courseId);
 
         assertEquals(
-                400,
+                409,
                 response.statusCode()
         );
 
         assertTrue(
                 response.body().contains(
-                        "Cannot delete a course with occupied seats"
+                        "Course has occupied seats or active reservations"
                 )
         );
+
+        assertFalse(courseRepository
+                .findById(courseId)
+                .orElseThrow()
+                .isArchived());
 
         assertTrue(
                 courseRepository.existsById(courseId)
@@ -648,7 +665,7 @@ class CourseReservationIntegrationTest {
     // ==========================================
 
     @Test
-    void shouldRejectDeletingCourseWithReleasedHistory()
+    void shouldArchiveCourseWithReleasedHistory()
             throws Exception {
 
         assertEquals(
@@ -672,15 +689,17 @@ class CourseReservationIntegrationTest {
                 deleteCourse(courseId);
 
         assertEquals(
-                409,
+                204,
                 response.statusCode()
         );
 
-        assertTrue(
-                response.body().contains(
-                        "Cannot delete a course with reservation history"
-                )
-        );
+        assertTrue(courseRepository
+                .findById(courseId)
+                .orElseThrow()
+                .isArchived());
+
+        verify(dependencies)
+                .requireNoEnrollments(courseId);
 
         assertTrue(
                 courseRepository.existsById(courseId)

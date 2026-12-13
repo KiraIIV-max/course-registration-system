@@ -259,8 +259,11 @@ public class CourseController {
                     Updates an existing course.
 
                     Capacity cannot be lower than occupied seats.
-                    Credit hours and semester cannot be changed
-                    after the course has reservation history.
+                    Credit hours and semester can be changed only
+                    when no occupied seats, active reservations,
+                    enrollment records or grades remain.
+                    Archived courses cannot be edited.
+                    New credit-hour values cannot exceed 18.
 
                     Required role: ADMIN.
                     """
@@ -343,7 +346,7 @@ public class CourseController {
             ),
             @ApiResponse(
                     responseCode = "400",
-                    description = "Invalid course ID or course has occupied seats",
+                    description = "Invalid course ID",
                     content = @Content(schema = @Schema(
                             implementation = ErrorResponse.class))
             ),
@@ -367,7 +370,7 @@ public class CourseController {
             ),
             @ApiResponse(
                     responseCode = "409",
-                    description = "Course has reservation history or database conflict",
+                    description = "Occupied seats, active reservations, existing enrollment records or database conflict",
                     content = @Content(schema = @Schema(
                             implementation = ErrorResponse.class))
             ),

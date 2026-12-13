@@ -6,6 +6,13 @@ import com.courseregistration.course.service.CourseService;
 import com.courseregistration.course.exception.CourseCapacityException;
 
 import org.junit.jupiter.api.Test;
+import com.courseregistration.course.service.CourseDependencies;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -53,6 +60,9 @@ import static org.junit.jupiter.api.Assertions.*;
 )
 @ActiveProfiles("test")
 class CourseIntegrationTest {
+
+    @MockitoBean
+    private CourseDependencies dependencies;
 
     @LocalServerPort
     private int port;
@@ -302,12 +312,99 @@ class CourseIntegrationTest {
 
         assertEquals(204, response.statusCode());
 
-        assertFalse(
-                courseRepository.existsById(course.getId())
+        Course archived = courseRepository
+                .findById(course.getId())
+                .orElseThrow();
+
+        assertTrue(archived.isArchived());
+        assertFalse(archived.isAvailable());
+
+        verify(dependencies)
+                .requireNoEnrollments(course.getId());
+
+        HttpResponse<String> catalog = sendRequest(
+                "GET",
+                "/api/courses",
+                generateToken("STUDENT"),
+                null
         );
+
+        assertEquals(200, catalog.statusCode());
+
+        var courses = objectMapper.readTree(catalog.body());
+
+        for (var item : courses) {
+            assertNotEquals(
+                    course.getId().longValue(),
+                    item.get("id").asLong()
+            );
+        }
+
+        HttpResponse<String> historical = sendRequest(
+                "GET",
+                "/api/courses/" + course.getId(),
+                generateToken("ADMIN"),
+                null
+        );
+
+        assertEquals(200, historical.statusCode());
     }
 
     // ==========================================
+
+    @Test
+    void shouldRejectArchivingWithExistingEnrollments()
+            throws Exception {
+
+        Course course = createTestCourse(50);
+
+        doThrow(new CourseCapacityException(
+                "Course still has enrollment records or requests"
+        )).when(dependencies)
+                .requireNoEnrollments(course.getId());
+
+        HttpResponse<String> response = sendRequest(
+                "DELETE",
+                "/api/courses/" + course.getId(),
+                generateToken("ADMIN"),
+                null
+        );
+
+        assertEquals(409, response.statusCode());
+
+        assertFalse(courseRepository
+                .findById(course.getId())
+                .orElseThrow()
+                .isArchived());
+    }
+
+    @Test
+    void shouldFailClosedWhenDependencyUnavailable()
+            throws Exception {
+
+        Course course = createTestCourse(50);
+
+        doThrow(new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Cannot verify course dependencies"
+        )).when(dependencies)
+                .requireNoEnrollments(course.getId());
+
+        HttpResponse<String> response = sendRequest(
+                "DELETE",
+                "/api/courses/" + course.getId(),
+                generateToken("ADMIN"),
+                null
+        );
+
+        assertEquals(503, response.statusCode());
+
+        assertFalse(courseRepository
+                .findById(course.getId())
+                .orElseThrow()
+                .isArchived());
+    }
+
     // DUPLICATE COURSE CODE
     // ==========================================
 
