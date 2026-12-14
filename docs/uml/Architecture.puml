@@ -1,0 +1,64 @@
+@startuml System_Architecture
+title Course Registration - System Architecture (deployment & communication)\nBaseline: development / d6587f0
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+rectangle "Web Client\nStudent / Admin\nReact + Vite\nhost :5173 (planned)" as Web #DAE8FC
+rectangle "Postman\nmanual API testing" as Postman #F5F5F5
+
+node "Docker shared network" as Docker {
+  rectangle "api-gateway\nSpring Cloud Gateway\nhost :8090 -> :8090\nroute lb://service-name" as GW #FFE6CC
+  rectangle "discovery-server\nNetflix Eureka :8761\nservice registry\n(not an HTTP proxy)" as Eureka #E1D5E7
+
+  rectangle "Business microservices" as BIZ {
+    rectangle "auth-service\ncontainer :8081\nissues JWT, BCrypt\nowns auth_db" as Auth #D5E8D4
+    rectangle "course-service\ncontainer :8082\ncatalog + seat reserve\ninternal API (key)" as Course #D5E8D4
+    rectangle "enrollment-service\ncontainer :8083\nenrol orchestration\nowns enrollment_db" as Enroll #D5E8D4
+    rectangle "grade-service\ncontainer :8084\ngrades + 2 AOP aspects\nowns grade_db" as Grade #D5E8D4
+  }
+}
+
+node "Host machine - PostgreSQL :5432" as Host #F5F5F5 {
+  database "auth_db\nusers, student_profiles" as authdb #FFFFFF
+  database "course_db\ncourses, reservations" as coursedb #FFFFFF
+  database "enrollment_db\nenrollments" as enrolldb #FFFFFF
+  database "grade_db\ngrades" as gradedb #FFFFFF
+}
+
+Web --> GW : HTTPS REST
+Postman --> GW
+GW --> Auth
+GW --> Course
+GW --> Enroll
+GW --> Grade
+GW ..> Eureka : register / discover
+
+Auth --> authdb : JDBC :5432
+Course --> coursedb : JDBC :5432
+Enroll --> enrolldb : JDBC :5432
+Grade --> gradedb : JDBC :5432
+
+Enroll ..> Auth : Feign: identity (JWT)
+Enroll ..> Course : Feign: seat reserve/release (int. key)
+Grade ..> Enroll : Feign: enrol check (JWT)
+Course ..> Eureka : Feign: identity
+
+note as Notes
+Notes
+- Client never bypasses the gateway.
+- Gateway resolves targets via lb://service-name (Eureka), not Eureka as proxy.
+- Business host ports bind to loopback; published != container ports.
+- JWT issued by Auth (BCrypt); validated inside each business service.
+- Each service touches ONLY its own database (no cross-DB FK).
+end note
+
+note as Routes
+Gateway routes
+/api/auth/** , /api/students/**  -> auth-service
+/api/courses/**                  -> course-service
+/api/enrollments/**              -> enrollment-service
+/api/grades/**                   -> grade-service
+(resolved via lb://service-name)
+end note
+@enduml

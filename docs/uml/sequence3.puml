@@ -1,0 +1,286 @@
+@startuml
+
+title Course Enrollment Sequence Diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam maxMessageSize 230
+
+skinparam sequence {
+    ArrowColor #34495E
+    LifeLineBorderColor #607D8B
+    LifeLineBackgroundColor #EAF2F8
+    ParticipantBorderColor #34495E
+    ParticipantBackgroundColor #EAF2F8
+    ParticipantFontColor #172B4D
+    ActorBorderColor #34495E
+    ActorBackgroundColor #FFFFFF
+    GroupBorderColor #607D8B
+    GroupBackgroundColor #F7F9FC
+}
+
+hide footbox
+autonumber
+
+actor "Student / Admin" as User
+boundary "React Client" as Client
+participant "API Gateway" as Gateway
+control "EnrollController" as Controller
+control "EnrollmentService" as Service
+participant "Auth Service\n(via AuthClient)" as Auth
+participant "EnrollmentTransactionService\n/ EnrollmentRepository" as Repo
+database "enrollment_db" as EDB
+participant "Course Service\n(InternalCourseController /\nCourseReservationService)" as Course
+database "course_db" as CDB
+
+User -> Client: Select course and request enrollment
+activate Client
+
+Client -> Gateway: POST /api/enrollments\ncourseId, studentId (Admin only)\nAuthorization: Bearer JWT
+activate Gateway
+
+Gateway -> Controller: Route to enrollment-service
+activate Controller
+
+alt Missing JWT or forbidden role
+
+    Controller --> Gateway: HTTP 401 / 403
+    Gateway --> Client: Authentication or authorization error
+    Client --> User: Display error
+
+else Authenticated and authorized
+
+    Controller -> Service: Process enrollment request
+    activate Service
+
+    Service -> Service: Validate request identifiers
+
+    alt Invalid input
+
+        Service --> Controller: Validation error
+        Controller --> Gateway: HTTP 400 Bad Request
+        Gateway --> Client: Error response
+        Client --> User: Display error
+
+    else Valid input
+
+        alt Current user is STUDENT
+
+            Service -> Auth: GET /api/students/me\nForward Bearer JWT
+            activate Auth
+            Auth --> Service: Student profile / Error
+            deactivate Auth
+
+        else Current user is ADMIN
+
+            Service -> Auth: GET /api/students/{studentId}\nForward Bearer JWT
+            activate Auth
+            Auth --> Service: Student profile / Error
+            deactivate Auth
+
+        end
+
+        Service -> Service: Resolve student profile ID\nand validate ownership
+
+        alt Unknown student or invalid ownership
+
+            Service --> Controller: Student resolution error
+            Controller --> Gateway: HTTP 404 / 403
+            Gateway --> Client: Error response
+            Client --> User: Display error
+
+        else Student successfully resolved
+
+            group TX1 - Create pending enrollment
+
+                Service -> Repo: createPendingEnrollment(studentId, courseId)
+                activate Repo
+
+                Repo -> EDB: Lock enrollment by studentId and courseId
+                activate EDB
+                EDB --> Repo: Existing enrollment / None
+                deactivate EDB
+
+                alt No existing enrollment
+
+                    Repo -> Repo: Generate stable reservation UUID
+
+                    Repo -> EDB: saveAndFlush(PENDING enrollment)
+                    activate EDB
+                    EDB --> Repo: Persistence result
+                    deactivate EDB
+
+                else Existing enrollment
+
+                    Repo -> Repo: Reuse existing record\nand reservationId
+
+                end
+
+                Repo --> Service: Enrollment / Conflict
+                deactivate Repo
+
+                note over Repo, EDB
+                    Commit TX1 on success.
+                    Concurrent duplicate or WITHDRAWING
+                    state may cause HTTP 409.
+                end note
+
+            end
+
+            alt TX1 conflict
+
+                Service --> Controller: Enrollment conflict
+                Controller --> Gateway: HTTP 409 Conflict
+                Gateway --> Client: Conflict response
+                Client --> User: Display conflict
+
+            else TX1 successful
+
+                group TX2 - Reserve seat and confirm enrollment
+
+                    Service -> Repo: Lock enrollment by ID\nusing TransactionTemplate
+                    activate Repo
+
+                    Repo -> EDB: Lock current enrollment
+                    activate EDB
+                    EDB --> Repo: Current enrollment state
+                    deactivate EDB
+
+                    Repo --> Service: Enrollment record
+                    deactivate Repo
+
+                    alt Already ENROLLED
+
+                        note over Service
+                            Return existing enrollment.
+                            Do not reserve another seat.
+                        end note
+
+                        Service --> Controller: Existing EnrollmentResponse
+                        Controller --> Gateway: HTTP 200 OK
+                        Gateway --> Client: Enrollment response
+                        Client --> User: Display enrolled status
+
+                    else State is not PENDING
+
+                        Service --> Controller: State conflict
+                        Controller --> Gateway: HTTP 409 Conflict
+                        Gateway --> Client: Conflict response
+                        Client --> User: Display error
+
+                    else State is PENDING
+
+                        Service -> Course: POST /internal/courses/{courseId}\n/reserve/{reservationId}\nX-Internal-Api-Key
+                        activate Course
+
+                        group Independent Course transaction
+
+                            Course -> CDB: Lock course row\nand find reservation UUID
+                            activate CDB
+                            CDB --> Course: Course and reservation state
+                            deactivate CDB
+
+                            alt Same UUID already RESERVED
+
+                                Course -> Course: Reuse reservation\nNo seat increment
+
+                            else New valid reservation and seat available
+
+                                Course -> CDB: Persist RESERVED reservation\nIncrement seatsTaken once
+                                activate CDB
+                                CDB --> Course: Reservation persisted
+                                deactivate CDB
+
+                            else Course missing, full or conflicting
+
+                                Course -> Course: Reject reservation
+
+                            end
+
+                            note over Course, CDB
+                                Commit successful Course transaction.
+                                Roll back unsuccessful local changes.
+                            end note
+
+                        end
+
+                        Course --> Service: Availability response / Error
+                        deactivate Course
+
+                        alt Reservation successful
+
+                            Service -> Repo: confirmEnrollment(enrollmentId)
+                            activate Repo
+
+                            Repo -> EDB: Set status = ENROLLED\nSet enrolledAt and save/flush
+                            activate EDB
+                            EDB --> Repo: Persistence result
+                            deactivate EDB
+
+                            Repo --> Service: Confirmation result
+                            deactivate Repo
+
+                            alt Confirmation successful
+
+                                note over Service, EDB
+                                    Commit TX2.
+                                end note
+
+                                Service --> Controller: EnrollmentResponse
+                                Controller --> Gateway: HTTP 200 OK
+                                Gateway --> Client: Enrollment confirmed
+                                Client --> User: Display successful enrollment
+
+                            else Local confirmation fails
+
+                                note over Service, Course
+                                    TX2 rolls back.
+                                    PENDING record may remain.
+                                    Remote reservation may already be committed.
+                                    Retry using the same reservationId.
+                                end note
+
+                                Service --> Controller: Confirmation failure
+                                Controller --> Gateway: Error response
+                                Gateway --> Client: Enrollment not confirmed
+                                Client --> User: Allow retry
+
+                            end
+
+                        else Reservation fails or upstream unavailable
+
+                            note over Service, EDB
+                                TX2 rolls back.
+                                Previously committed PENDING
+                                record may remain for retry.
+                            end note
+
+                            Service --> Controller: Mapped reservation error
+                            Controller --> Gateway: HTTP 404 / 409 / 502 / 503
+                            Gateway --> Client: Enrollment error
+                            Client --> User: Display error or retry
+
+                        end
+
+                    end
+
+                end
+
+            end
+
+        end
+
+    end
+
+    deactivate Service
+
+end
+
+deactivate Controller
+deactivate Gateway
+deactivate Client
+
+@enduml

@@ -1,0 +1,160 @@
+@startuml
+
+title User Login Sequence Diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam maxMessageSize 220
+
+skinparam sequence {
+    ArrowColor #34495E
+    LifeLineBorderColor #607D8B
+    LifeLineBackgroundColor #EAF2F8
+    ParticipantBorderColor #34495E
+    ParticipantBackgroundColor #EAF2F8
+    ParticipantFontColor #172B4D
+    ActorBorderColor #34495E
+    ActorBackgroundColor #FFFFFF
+    GroupBorderColor #607D8B
+    GroupBackgroundColor #F7F9FC
+}
+
+hide footbox
+autonumber
+
+actor "User\n(STUDENT / ADMIN)" as User
+boundary "React Client" as Client
+participant "API Gateway" as Gateway
+control "AuthController" as Controller
+control "AuthService" as Service
+participant "UserRepository" as Repo
+database "auth_db" as DB
+participant "PasswordEncoder" as Encoder
+participant "JwtService" as JWT
+
+User -> Client: Enter email and password
+activate Client
+
+Client -> Gateway: POST /api/auth/login\n(email, password)
+activate Gateway
+
+Gateway -> Controller: Route to lb://auth-service
+activate Controller
+
+Controller -> Controller: Validate LoginRequest
+
+alt Invalid request DTO
+
+    Controller --> Gateway: HTTP 400 Bad Request
+    Gateway --> Client: Validation error
+    Client --> User: Display validation errors
+
+else Valid request DTO
+
+    Controller -> Service: login(request)
+    activate Service
+
+    note over Service, DB
+        Read-only transaction
+        No user or profile insertion.
+    end note
+
+    Service -> Service: Normalize email
+    Service -> Service: Check password UTF-8 byte length
+
+    alt Password exceeds 72 UTF-8 bytes
+
+        Service --> Controller: Invalid credentials
+        Controller --> Gateway: HTTP 401 Unauthorized
+        Gateway --> Client: Invalid credentials
+        Client --> User: Display login error
+
+    else Password length accepted
+
+        Service -> Repo: findByEmail(normalizedEmail)
+        activate Repo
+
+        Repo -> DB: SELECT user by email
+        activate DB
+        DB --> Repo: User record / Empty result
+        deactivate DB
+
+        Repo --> Service: Optional<User>
+        deactivate Repo
+
+        alt User not found
+
+            Service --> Controller: Invalid credentials
+            Controller --> Gateway: HTTP 401 Unauthorized
+            Gateway --> Client: Invalid credentials
+            Client --> User: Display login error
+
+        else User exists
+
+            Service -> Encoder: matches(rawPassword,\nuser.getPasswordHash())
+            activate Encoder
+
+            Encoder --> Service: true / false
+            deactivate Encoder
+
+            alt Password does not match
+
+                Service --> Controller: Invalid credentials
+                Controller --> Gateway: HTTP 401 Unauthorized
+                Gateway --> Client: Invalid credentials
+                Client --> User: Display login error
+
+            else Password matches
+
+                Service -> Service: buildAuthResponse(user)
+
+                Service -> JWT: generateToken(user)
+                activate JWT
+
+                JWT -> JWT: Sign JWT using HS256
+
+                note right of JWT
+                    Issuer: auth-service
+                    Subject: User ID
+                    Claims: email and role
+                    Configured signing secret
+                    and token expiry
+                end note
+
+                JWT --> Service: Signed access token
+                deactivate JWT
+
+                Service -> Service: UserMapper.toResponse(user)
+
+                Service --> Controller: AuthResponse
+                Controller --> Gateway: HTTP 200 OK
+                Gateway --> Client: Access token, Bearer type,\nexpiry and user information
+
+                Client -> Client: Store authentication session
+
+                alt Role is ADMIN
+
+                    Client --> User: Open Admin Dashboard
+
+                else Role is STUDENT
+
+                    Client --> User: Open Student Dashboard
+
+                end
+
+            end
+        end
+    end
+
+    deactivate Service
+
+end
+
+deactivate Controller
+deactivate Gateway
+deactivate Client
+
+@enduml

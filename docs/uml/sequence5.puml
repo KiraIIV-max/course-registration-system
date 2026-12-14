@@ -1,0 +1,261 @@
+@startuml
+
+title Grade Assignment Sequence Diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam maxMessageSize 230
+
+skinparam sequence {
+    ArrowColor #34495E
+    LifeLineBorderColor #607D8B
+    LifeLineBackgroundColor #EAF2F8
+    ParticipantBorderColor #34495E
+    ParticipantBackgroundColor #EAF2F8
+    ParticipantFontColor #172B4D
+    ActorBorderColor #34495E
+    ActorBackgroundColor #FFFFFF
+    GroupBorderColor #607D8B
+    GroupBackgroundColor #F7F9FC
+}
+
+hide footbox
+autonumber
+
+actor Admin
+boundary "React Client" as Client
+participant "API Gateway" as Gateway
+control "GradeController" as Controller
+control "GradeService" as Service
+participant "GradeRepository" as Repo
+database "grade_db" as GDB
+participant "Enrollment Service\n(EnrollController / EnrollmentService)" as Enrollment
+database "enrollment_db" as EDB
+
+Admin -> Client: Select confirmed enrollment\nEnter numerical score
+activate Client
+
+Client -> Gateway: POST /api/grades\n(enrollmentId, score)\nAuthorization: Bearer JWT
+activate Gateway
+
+Gateway -> Controller: Route to grade-service
+activate Controller
+
+alt Authentication missing or invalid
+
+    Controller --> Gateway: HTTP 401 Unauthorized
+    Gateway --> Client: Authentication error
+    Client --> Admin: Display error
+
+else User is not ADMIN
+
+    Controller --> Gateway: HTTP 403 Forbidden
+    Gateway --> Client: Access denied
+    Client --> Admin: Display error
+
+else Authenticated ADMIN
+
+    Controller -> Controller: Validate CreateGradeRequest
+
+    alt Invalid request DTO
+
+        Controller --> Gateway: HTTP 400 Bad Request
+        Gateway --> Client: Validation error
+        Client --> Admin: Display error
+
+    else Valid request DTO
+
+        Controller -> Service: createGrade(request, jwt)
+        activate Service
+
+        note over Service
+            AOP intercepts the public service method.
+
+            LoggingAspect: @Before
+            ExecutionTimeAspect: @Around
+
+            Advice ordering is not specified.
+            Execution time is recorded in finally.
+        end note
+
+        Service -> Service: Require ADMIN role
+        Service -> Service: Validate positive enrollmentId
+        Service -> Service: Validate score between 0 and 100\nMaximum 2 decimal places
+
+        alt Invalid input
+
+            Service --> Controller: Validation exception
+            Controller --> Gateway: HTTP 400 Bad Request
+            Gateway --> Client: Error response
+            Client --> Admin: Display validation error
+
+        else Valid input
+
+            Service -> Repo: existsByEnrollmentId(enrollmentId)
+            activate Repo
+
+            Repo -> GDB: Check existing grade
+            activate GDB
+            GDB --> Repo: Exists / Not exists
+            deactivate GDB
+
+            Repo --> Service: boolean
+            deactivate Repo
+
+            alt Grade already exists
+
+                Service --> Controller: Duplicate grade exception
+                Controller --> Gateway: HTTP 409 Conflict
+                Gateway --> Client: Conflict response
+                Client --> Admin: Display duplicate grade error
+
+            else No existing grade
+
+                Service -> Enrollment: GET /api/enrollments/{enrollmentId}\nvia EnrollmentClient\nForward Bearer JWT
+                activate Enrollment
+
+                note over Service, Enrollment
+                    Service-name discovery is used.
+                    This call does not go through
+                    the API Gateway.
+                end note
+
+                Enrollment -> EDB: Retrieve enrollment
+                activate EDB
+
+                EDB --> Enrollment: Enrollment / Not found
+                deactivate EDB
+
+                Enrollment --> Service: EnrollmentResponse / Error
+                deactivate Enrollment
+
+                alt Enrollment missing
+
+                    Service --> Controller: Enrollment not found
+                    Controller --> Gateway: HTTP 404 Not Found
+                    Gateway --> Client: Error response
+                    Client --> Admin: Display error
+
+                else Upstream response malformed or unavailable
+
+                    Service --> Controller: Upstream service exception
+                    Controller --> Gateway: HTTP 502 / 503
+                    Gateway --> Client: Service error
+                    Client --> Admin: Display error
+
+                else Enrollment response received
+
+                    Service -> Service: Verify returned enrollment ID
+                    Service -> Service: Verify positive studentId and courseId
+                    Service -> Service: Require status ENROLLED
+
+                    alt Malformed enrollment data
+
+                        Service --> Controller: Invalid upstream response
+                        Controller --> Gateway: HTTP 502 Bad Gateway
+                        Gateway --> Client: Error response
+                        Client --> Admin: Display error
+
+                    else Enrollment not confirmed
+
+                        Service --> Controller: Enrollment state conflict
+                        Controller --> Gateway: HTTP 409 Conflict
+                        Gateway --> Client: Error response
+                        Client --> Admin: Display error
+
+                    else Verified ENROLLED record
+
+                        group Local Grade transaction - TransactionTemplate
+
+                            Service -> Repo: existsByEnrollmentId(enrollmentId)
+                            activate Repo
+
+                            Repo -> GDB: Recheck grade uniqueness
+                            activate GDB
+                            GDB --> Repo: Exists / Not exists
+                            deactivate GDB
+
+                            Repo --> Service: boolean
+                            deactivate Repo
+
+                            alt Duplicate detected
+
+                                note over Service, GDB
+                                    Reject duplicate grade.
+                                    Roll back local transaction.
+                                end note
+
+                                Service --> Controller: Duplicate grade exception
+                                Controller --> Gateway: HTTP 409 Conflict
+                                Gateway --> Client: Conflict response
+                                Client --> Admin: Display duplicate error
+
+                            else Grade is unique
+
+                                Service -> Service: Create Grade using verified\nstudentId, courseId,\nenrollmentId and score
+
+                                Service -> Repo: saveAndFlush(grade)
+                                activate Repo
+
+                                Repo -> GDB: INSERT grade\nEnforce UNIQUE enrollmentId
+                                activate GDB
+                                GDB --> Repo: Persistence result
+                                deactivate GDB
+
+                                Repo --> Service: Saved Grade / Conflict
+                                deactivate Repo
+
+                                alt Grade persisted successfully
+
+                                    Service -> Service: Map GradeResponse
+
+                                    note over Service, GDB
+                                        Commit local Grade transaction.
+                                    end note
+
+                                    Service --> Controller: GradeResponse
+                                    Controller --> Gateway: HTTP 201 Created
+                                    Gateway --> Client: Created grade
+                                    Client --> Admin: Display successful assignment
+
+                                else Concurrent duplicate
+
+                                    note over Service, GDB
+                                        UNIQUE constraint prevents
+                                        duplicate grade creation.
+                                        Roll back local transaction.
+                                    end note
+
+                                    Service --> Controller: Duplicate grade conflict
+                                    Controller --> Gateway: HTTP 409 Conflict
+                                    Gateway --> Client: Error response
+                                    Client --> Admin: Display conflict
+
+                                end
+
+                            end
+
+                        end
+
+                    end
+
+                end
+
+            end
+
+        end
+
+        deactivate Service
+
+    end
+
+end
+
+deactivate Controller
+deactivate Gateway
+deactivate Client
+
+@enduml

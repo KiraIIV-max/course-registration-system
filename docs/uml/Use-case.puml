@@ -1,0 +1,82 @@
+@startuml System_Use_Case
+title Course Registration - System Use Case (implemented roles)\nBaseline: development / d6587f0
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Public Visitor" as Visitor
+actor "Student" as Student
+actor "Admin" as Admin
+
+rectangle "Course Registration System" {
+  usecase "Register student" as UC_reg #FFE6CC
+  usecase "Login" as UC_login #FFE6CC
+
+  usecase "View / update own profile" as UC_vprof #DAE8FC
+  usecase "List / view student profiles" as UC_lprof #DAE8FC
+  usecase "Update student profile" as UC_uprof #DAE8FC
+
+  usecase "Browse / search courses" as UC_brw #D5E8D4
+  usecase "View course details & availability" as UC_vcd #D5E8D4
+  usecase "Create course" as UC_crc #D5E8D4
+  usecase "Update course" as UC_upc #D5E8D4
+  usecase "Delete course" as UC_dlc #D5E8D4
+
+  usecase "Enroll in course" as UC_enr #E1D5E7
+  usecase "Withdraw enrollment" as UC_wde #E1D5E7
+  usecase "View own enrollments" as UC_voe #E1D5E7
+  usecase "List / filter all enrollments" as UC_lae #E1D5E7
+
+  usecase "Verify identity (JWT)" as UC_vid #F5F5F5
+  usecase "Reserve seat" as UC_rsv #F5F5F5
+  usecase "Release seat" as UC_rls #F5F5F5
+  usecase "Verify confirmed enrollment" as UC_vce #F5F5F5
+
+  usecase "View own grades" as UC_vog #B0E3E6
+  usecase "Update grade" as UC_upg #B0E3E6
+  usecase "Delete grade" as UC_dlg #B0E3E6
+  usecase "List / filter all grades" as UC_lag #B0E3E6
+  usecase "Create grade" as UC_crg #B0E3E6
+}
+
+Visitor -- UC_reg
+Visitor -- UC_login
+
+Student -- UC_login
+Student -- UC_vprof
+Student -- UC_brw
+Student -- UC_vcd
+Student -- UC_enr
+Student -- UC_wde
+Student -- UC_voe
+Student -- UC_vog
+
+Admin -- UC_lprof
+Admin -- UC_uprof
+Admin -- UC_crc
+Admin -- UC_upc
+Admin -- UC_dlc
+Admin -- UC_lae
+Admin -- UC_lag
+Admin -- UC_crg
+Admin -- UC_upg
+Admin -- UC_dlg
+
+UC_enr ..> UC_vid : <<include>>
+UC_enr ..> UC_rsv : <<include>>
+UC_wde ..> UC_rls : <<include>>
+UC_crg ..> UC_vce : <<include>>
+
+legend bottom
+Use-case colour = service domain
+--
+Authentication (orange)  |  Student profiles (blue)  |  Courses (green)  |  Enrollments (purple)  |  Grades (teal)  |  include = internal (grey)
+endlegend
+
+note as Rules
+Rules
+Precondition: a valid JWT for every protected use case (Login issues the JWT); Login & Register are public.
+Student may edit own full name only; Admin may update the allowed profile fields; Admin may enrol / withdraw on behalf of a student.
+Not in scope: Instructor role, public admin registration, GPA, letter grades, prerequisites, notifications.
+end note
+@enduml

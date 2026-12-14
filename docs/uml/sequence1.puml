@@ -1,0 +1,197 @@
+@startuml
+
+title Student Registration Sequence Diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam maxMessageSize 220
+
+skinparam sequence {
+    ArrowColor #34495E
+    LifeLineBorderColor #607D8B
+    LifeLineBackgroundColor #EAF2F8
+    ParticipantBorderColor #34495E
+    ParticipantBackgroundColor #EAF2F8
+    ParticipantFontColor #172B4D
+    ActorBorderColor #34495E
+    ActorBackgroundColor #FFFFFF
+    GroupBorderColor #607D8B
+    GroupBackgroundColor #F7F9FC
+}
+
+hide footbox
+autonumber
+
+actor Visitor
+boundary "React Client" as Client
+participant "API Gateway" as Gateway
+control "AuthController" as Controller
+control "AuthService" as Service
+participant "UserRepository" as UserRepo
+participant "StudentProfileRepository" as ProfileRepo
+database "auth_db" as DB
+participant "PasswordEncoder" as Encoder
+participant "JwtService" as JWT
+
+Visitor -> Client: Enter registration details
+activate Client
+
+Client -> Gateway: POST /api/auth/register\n(email, password, studentNumber,\nfullName, department, academicLevel)
+activate Gateway
+
+Gateway -> Controller: Route to lb://auth-service
+activate Controller
+
+Controller -> Controller: Validate RegisterRequest
+
+alt Invalid request DTO
+
+    Controller --> Gateway: HTTP 400 Bad Request
+    Gateway --> Client: Validation error
+    Client --> Visitor: Display validation errors
+
+else Valid request DTO
+
+    Controller -> Service: register(request)
+    activate Service
+
+    note over Service, DB
+        Local registration transaction
+        User and StudentProfile must
+        be created atomically.
+    end note
+
+    Service -> Service: Normalize email
+    Service -> Service: Trim student number
+    Service -> Service: Validate password
+
+    alt Invalid password
+
+        Service --> Controller: Validation exception
+        Controller --> Gateway: HTTP 400 Bad Request
+        Gateway --> Client: Validation error
+        Client --> Visitor: Display password error
+
+    else Valid password
+
+        Service -> UserRepo: existsByEmail(email)
+        activate UserRepo
+
+        UserRepo -> DB: Check email uniqueness
+        activate DB
+        DB --> UserRepo: Exists / Not exists
+        deactivate DB
+
+        UserRepo --> Service: boolean
+        deactivate UserRepo
+
+        opt Email is available
+
+            Service -> ProfileRepo: existsByStudentNumber(studentNumber)
+            activate ProfileRepo
+
+            ProfileRepo -> DB: Check student number uniqueness
+            activate DB
+            DB --> ProfileRepo: Exists / Not exists
+            deactivate DB
+
+            ProfileRepo --> Service: boolean
+            deactivate ProfileRepo
+
+        end
+
+        alt Duplicate email or student number
+
+            Service --> Controller: Conflict exception
+            Controller --> Gateway: HTTP 409 Conflict
+            Gateway --> Client: Duplicate registration error
+            Client --> Visitor: Display conflict message
+
+        else Email and student number available
+
+            Service -> Encoder: encode(password)
+            activate Encoder
+            Encoder --> Service: BCrypt password hash
+            deactivate Encoder
+
+            Service -> Service: Create User with role STUDENT
+
+            group Persist registration
+
+                Service -> UserRepo: save(user)
+                activate UserRepo
+
+                UserRepo -> DB: Persist User
+                activate DB
+                DB --> UserRepo: Saved User
+                deactivate DB
+
+                UserRepo --> Service: savedUser
+                deactivate UserRepo
+
+                Service -> Service: Create StudentProfile\nlinked to savedUser
+
+                Service -> ProfileRepo: saveAndFlush(profile)
+                activate ProfileRepo
+
+                ProfileRepo -> DB: Persist and flush changes
+                activate DB
+                DB --> ProfileRepo: Persistence result
+                deactivate DB
+
+                ProfileRepo --> Service: Saved StudentProfile
+                deactivate ProfileRepo
+
+            end
+
+            alt Persistence succeeds
+
+                Service -> Service: buildAuthResponse(savedUser)
+
+                Service -> JWT: generateToken(savedUser)
+                activate JWT
+                JWT --> Service: Signed JWT
+                deactivate JWT
+
+                Service -> Service: UserMapper.toResponse(savedUser)
+
+                note over Service, DB
+                    Registration transaction commits
+                    before successful HTTP response.
+                end note
+
+                Service --> Controller: AuthResponse
+                Controller --> Gateway: HTTP 201 Created
+                Gateway --> Client: JWT and user information
+
+                Client -> Client: Store authentication session
+                Client --> Visitor: Open Student Dashboard
+
+            else Persistence fails
+
+                note over Service, DB
+                    Roll back registration transaction.
+                    Do not return a successful JWT response.
+                end note
+
+                Service --> Controller: Persistence exception
+                Controller --> Gateway: Error response
+                Gateway --> Client: Registration failed
+                Client --> Visitor: Display error message
+
+            end
+        end
+    end
+
+    deactivate Service
+
+end
+
+deactivate Controller
+deactivate Gateway
+deactivate Client
+
+@enduml

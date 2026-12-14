@@ -1,0 +1,288 @@
+@startuml
+
+title Course Withdrawal Sequence Diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam maxMessageSize 230
+
+skinparam sequence {
+    ArrowColor #34495E
+    LifeLineBorderColor #607D8B
+    LifeLineBackgroundColor #EAF2F8
+    ParticipantBorderColor #34495E
+    ParticipantBackgroundColor #EAF2F8
+    ParticipantFontColor #172B4D
+    ActorBorderColor #34495E
+    ActorBackgroundColor #FFFFFF
+    GroupBorderColor #607D8B
+    GroupBackgroundColor #F7F9FC
+}
+
+hide footbox
+autonumber
+
+actor "Student / Admin" as User
+boundary "React Client" as Client
+participant "API Gateway" as Gateway
+control "EnrollController" as Controller
+control "EnrollmentService" as Service
+participant "Auth Service\n(via AuthClient)" as Auth
+participant "EnrollmentTransactionService\n/ EnrollmentRepository" as Repo
+database "enrollment_db" as EDB
+participant "Course Service\n(CourseReservationService)" as Course
+database "course_db" as CDB
+
+User -> Client: Request course withdrawal
+activate Client
+
+Client -> Gateway: DELETE /api/enrollments/withdraw\n?courseId=...&studentId=...\nAuthorization: Bearer JWT
+activate Gateway
+
+note over Client, Gateway
+    studentId is provided by Admin when
+    withdrawing on behalf of a student.
+end note
+
+Gateway -> Controller: Route to enrollment-service
+activate Controller
+
+alt Missing JWT or forbidden role
+
+    Controller --> Gateway: HTTP 401 / 403
+    Gateway --> Client: Authorization error
+    Client --> User: Display error
+
+else Authenticated and authorized
+
+    Controller -> Service: Process withdrawal request
+    activate Service
+
+    Service -> Service: Validate identifiers
+
+    alt Invalid request identifiers
+
+        Service --> Controller: Validation error
+        Controller --> Gateway: HTTP 400 Bad Request
+        Gateway --> Client: Error response
+        Client --> User: Display error
+
+    else Valid request
+
+        alt Current user is STUDENT
+
+            Service -> Auth: GET /api/students/me\nForward JWT
+            activate Auth
+            Auth --> Service: Student profile / Error
+            deactivate Auth
+
+        else Current user is ADMIN
+
+            Service -> Auth: GET /api/students/{studentId}\nForward JWT
+            activate Auth
+            Auth --> Service: Student profile / Error
+            deactivate Auth
+
+        end
+
+        Service -> Service: Resolve student ID\nValidate ownership
+
+        alt Unknown student or invalid ownership
+
+            Service --> Controller: Student resolution error
+            Controller --> Gateway: HTTP 404 / 403
+            Gateway --> Client: Error response
+            Client --> User: Display error
+
+        else Student resolved
+
+            group TX1 - Start withdrawal
+
+                Service -> Repo: startWithdrawal(studentId, courseId)
+                activate Repo
+
+                Repo -> EDB: Lock enrollment by studentId and courseId
+                activate EDB
+                EDB --> Repo: Enrollment / None
+                deactivate EDB
+
+                alt Enrollment is missing
+
+                    Repo -> Repo: Reject withdrawal
+
+                else Status is PENDING
+
+                    Repo -> Repo: Reject unconfirmed enrollment
+
+                else Status is ENROLLED
+
+                    Repo -> EDB: Set status = WITHDRAWING
+                    activate EDB
+                    EDB --> Repo: State updated
+                    deactivate EDB
+
+                else Already WITHDRAWING
+
+                    Repo -> Repo: Reuse existing enrollment\nand reservationId
+
+                end
+
+                Repo --> Service: Withdrawal record / Error
+                deactivate Repo
+
+                note over Repo, EDB
+                    Commit successful WITHDRAWING
+                    state before remote seat release.
+                end note
+
+            end
+
+            alt Enrollment missing or invalid state
+
+                Service --> Controller: Withdrawal error
+                Controller --> Gateway: HTTP 404 / 409
+                Gateway --> Client: Error response
+                Client --> User: Display error
+
+            else Withdrawal started
+
+                group TX2 - Release seat and delete enrollment
+
+                    Service -> Repo: Lock enrollment by ID
+                    activate Repo
+
+                    Repo -> EDB: Read and lock enrollment
+                    activate EDB
+                    EDB --> Repo: Current enrollment
+                    deactivate EDB
+
+                    Repo --> Service: Enrollment record
+                    deactivate Repo
+
+                    Service -> Service: Require WITHDRAWING status
+
+                    alt Invalid enrollment state
+
+                        Service --> Controller: State conflict
+                        Controller --> Gateway: HTTP 409 Conflict
+                        Gateway --> Client: Error response
+                        Client --> User: Display error
+
+                    else WITHDRAWING
+
+                        Service -> Course: POST /internal/courses/{courseId}\n/release/{reservationId}\nX-Internal-Api-Key
+                        activate Course
+
+                        group Independent Course transaction
+
+                            Course -> CDB: Lock course and find reservation
+                            activate CDB
+                            CDB --> Course: Course and reservation state
+                            deactivate CDB
+
+                            alt Valid RESERVED reservation\nand seatsTaken greater than zero
+
+                                Course -> CDB: Mark reservation RELEASED\nSet releasedAt\nDecrement seatsTaken once
+                                activate CDB
+                                CDB --> Course: Changes persisted
+                                deactivate CDB
+
+                            else Already RELEASED
+
+                                Course -> Course: Return existing release result\nNo second decrement
+
+                            else Missing reservation or conflict
+
+                                Course -> Course: Reject release
+
+                            end
+
+                            note over Course, CDB
+                                Commit successful seat release.
+                                Keep RELEASED reservation history.
+                            end note
+
+                        end
+
+                        Course --> Service: Release result / Error
+                        deactivate Course
+
+                        alt Seat release successful
+
+                            Service -> Repo: completeWithdrawal(enrollmentId)
+                            activate Repo
+
+                            Repo -> EDB: Delete enrollment and flush
+                            activate EDB
+                            EDB --> Repo: Deletion result
+                            deactivate EDB
+
+                            Repo --> Service: Completion result
+                            deactivate Repo
+
+                            alt Enrollment deletion succeeds
+
+                                note over Service, EDB
+                                    Commit TX2.
+                                    Existing grades are not
+                                    automatically deleted.
+                                end note
+
+                                Service --> Controller: Withdrawal completed
+                                Controller --> Gateway: HTTP 204 No Content
+                                Gateway --> Client: HTTP 204
+                                Client -> Client: Refresh enrollments and courses
+                                Client --> User: Display successful withdrawal
+
+                            else Local deletion fails
+
+                                note over Service, Course
+                                    WITHDRAWING state may remain.
+                                    Remote release may be committed.
+                                    Retry with original reservationId.
+                                end note
+
+                                Service --> Controller: Completion failure
+                                Controller --> Gateway: Error response
+                                Gateway --> Client: Withdrawal incomplete
+                                Client --> User: Allow retry
+
+                            end
+
+                        else Seat release fails
+
+                            note over Service, EDB
+                                Roll back TX2.
+                                Committed WITHDRAWING state
+                                remains available for retry.
+                            end note
+
+                            Service --> Controller: Mapped release error
+                            Controller --> Gateway: HTTP 404 / 409 / 502 / 503
+                            Gateway --> Client: Error response
+                            Client --> User: Display error or retry
+
+                        end
+
+                    end
+
+                end
+
+            end
+
+        end
+
+    end
+
+    deactivate Service
+
+end
+
+deactivate Controller
+deactivate Gateway
+deactivate Client
+
+@enduml

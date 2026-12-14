@@ -1,0 +1,108 @@
+@startuml System_ERD
+title Course Registration - System ERD (6 tables / 4 PostgreSQL databases)\nBaseline: development / d6587f0
+hide circle
+skinparam linetype ortho
+skinparam roundcorner 6
+skinparam shadowing false
+
+package "auth_db" #E7EEFB {
+  entity "users" as users #DAE8FC {
+    * id : BIGINT <<PK>>
+    --
+    * email : VARCHAR(150) <<UK>>
+    * password_hash : VARCHAR(255)
+    * role : VARCHAR(20)
+    * created_at : TIMESTAMPTZ
+  }
+  entity "student_profiles" as student_profiles #DAE8FC {
+    * id : BIGINT <<PK>>
+    --
+    * user_id : BIGINT <<FK>> (UNIQUE)
+    * student_number : VARCHAR(30) <<UK>>
+    * full_name : VARCHAR(120)
+    * department : VARCHAR(100)
+    * academic_level : INTEGER (>0)
+  }
+}
+
+package "course_db" #FFF0DF {
+  entity "courses" as courses #FFE6CC {
+    * id : BIGINT <<PK>>
+    --
+    * course_code : VARCHAR(20) <<UK>>
+    * title : VARCHAR(150)
+    description : TEXT
+    * credit_hours : INTEGER (>0)
+    * capacity : INTEGER (>0)
+    * seats_taken : INTEGER
+    instructor_name : VARCHAR(120)
+    semester : VARCHAR(30)
+  }
+  entity "course_seat_reservations" as reservations #FFE6CC {
+    * reservation_id : UUID <<PK>>
+    --
+    * course_id : BIGINT <<FK>>
+    * status : VARCHAR(20)
+    * created_at : TIMESTAMPTZ
+    released_at : TIMESTAMPTZ
+  }
+}
+
+package "enrollment_db" #E7F3E6 {
+  entity "enrollments" as enrollments #D5E8D4 {
+    * id : BIGINT <<PK>>
+    --
+    * student_id : BIGINT
+    * course_id : BIGINT
+    * reservation_id : UUID <<UK>>
+    * status : VARCHAR(20)
+    enrolled_at : TIMESTAMPTZ
+    * created_at : TIMESTAMPTZ
+    version : BIGINT (JPA)
+  }
+}
+
+package "grade_db" #F0E9F4 {
+  entity "grades" as grades #E1D5E7 {
+    * id : BIGINT <<PK>>
+    --
+    * enrollment_id : BIGINT <<UK>>
+    * student_id : BIGINT
+    * course_id : BIGINT
+    * score : NUMERIC(5,2) (0..100)
+    * created_at : TIMESTAMPTZ
+    * updated_at : TIMESTAMPTZ
+    version : BIGINT (JPA)
+  }
+}
+
+users ||--o| student_profiles : "user_id FK (UNIQUE)"
+courses ||--o{ reservations : "course_id FK"
+
+student_profiles |o..o{ enrollments : "logical student_id"
+courses          |o..o{ enrollments : "logical course_id"
+reservations     |o..o| enrollments : "logical reservation_id"
+enrollments      |o..o| grades      : "logical enrollment_id (1 grade / enrollment)"
+student_profiles |o..o{ grades      : "logical student_id"
+courses          |o..o{ grades      : "logical course_id"
+
+legend left
+Legend
+--
+solid line = physical FK (within one database)
+dashed line = logical reference across databases (NOT a real FK)
+endlegend
+
+note as N1
+Constraints & where enforced
+UNIQUE (DB index): (student_id, course_id), reservation_id, email,
+  student_number, course_code, enrollment_id
+CHECK (DB): 0 <= seats_taken <= capacity ; 0 <= score <= 100 ;
+  capacity > 0 ; credit_hours > 0 ; academic_level > 0
+Enums -> VARCHAR via @Enumerated(STRING):
+  EnrollmentStatus = PENDING / ENROLLED / WITHDRAWING
+  ReservationStatus = RESERVED / RELEASED
+Mirrored by @Valid DTOs + service checks (see OCL_Constraints.pdf)
+end note
+@enduml
+
